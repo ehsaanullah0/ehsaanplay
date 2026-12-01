@@ -66,31 +66,8 @@ EHSAAN PLAY is an independently developed personal-library application, not a st
 > **Customise your experience:**
 > - [LITE ICONS](https://github.com/ehsaanullah0/ehsaanplay/releases/download/V2.3.6/light-icos.zip) — Custom PWA logos.
 > - [360+ Titles JSON](https://github.com/ehsaanullah0/ehsaanplay/releases/download/v2.4.1/ehsaan-play-360.json) — Import my thriller-taste watchlist.
- 
-## 🚀 WHAT'S NEW IN LATEST RELEASE
 
-> [!IMPORTANT]
-> **EHSAAN PLAY — Upcoming Features & Latest Improvements**
->
-> We're working on exciting new features to make your experience better!
-
--  ❌ **Beautiful Analytics Page**
--  ✔ **introduce direct web search result into app**
--  ✔ **full indipendent actor profile page**
--  ✔ **new supabase multi-device sync**
 </table>
-<details>
-<summary>✔ View COMPLETE TASKS</summary>
- 
-
--  ✔ **Personal Favourites Category** — by [@thmeo07](https://github.com/ehsaanullah0/ehsaanplay/pull/3)
--  ✔ **Long-Press Popup Menu** inside movie image cards (v2.2.8) — by [@aleon-ty](https://github.com/ehsaanullah0/ehsaanplay/pull/4)
--  ✔ **Multi-API Fallback Support** (v2.3.0) -by [@aleon-ty](https://github.com/ehsaanullah0/ehsaanplay/pull/7)
--  ✔ **Local Wi-Fi Peer-to-Peer Sync** *(Beta)*
--  ✔ **Built-in Trailer Player** (v2.1.9)
--  ✔ **Beautiful First-Visit Guide** (v2.2.9)
--  ✔ **add imdb link metadata crowl as fallback of every service.**
-</details>
 
 ## if found any bug or request any feature then please open an[ github-issue](https://github.com/ehsaanullah0/ehsaanplay/issues)
 
