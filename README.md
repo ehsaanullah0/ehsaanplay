@@ -75,6 +75,8 @@ EHSAAN PLAY is an independently developed personal-library application, not a st
 
 <h2 align="center">🎬 Watch EHSAAN PLAY in action</h2>
 
+![App Demo](assets/video/ehsaan-demo.mp4)
+
 <p align="center">Take a quick tour of the interface, discover the library experience, and see EHSAAN PLAY in action.</p>
 
 <p align="center">
