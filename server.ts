@@ -565,10 +565,19 @@ async function startServer() {
       let tmdbId: number | null = null;
       let actualType = mediaType;
 
-      if (imdbId && imdbId.startsWith('tt')) {
+      if (imdbId) {
+        // Strict allowlist: IMDb title IDs are "tt" followed by digits.
+        // This prevents path/query manipulation in outbound URL construction.
+        if (!/^tt\d{7,9}$/.test(imdbId)) {
+          return res.status(400).json({ error: 'Invalid imdbId format' });
+        }
+
         const apiKey = process.env.TMDB_API_KEY || process.env.VITE_TMDB_API_KEY || 'use your own api keys';
-        const findUrl = `https://api.themoviedb.org/3/find/${imdbId}?api_key=${apiKey}&external_source=imdb_id`;
-        const findRes = await fetch(findUrl);
+        const findUrl = new URL(`https://api.themoviedb.org/3/find/${encodeURIComponent(imdbId)}`);
+        findUrl.searchParams.set('api_key', apiKey);
+        findUrl.searchParams.set('external_source', 'imdb_id');
+
+        const findRes = await fetch(findUrl.toString());
         if (findRes.ok) {
           const findData = await findRes.json();
           const match = findData.movie_results?.[0] || findData.tv_results?.[0];
