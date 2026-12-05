@@ -75,8 +75,6 @@ EHSAAN PLAY is an independently developed personal-library application, not a st
 
 <h2 align="center">🎬 Watch EHSAAN PLAY in action</h2>
 
-![App Demo](assets/video/ehsaanplay-demo.mp4)
-
 <p align="center">Take a quick tour of the interface, discover the library experience, and see EHSAAN PLAY in action.</p>
 
 <p align="center">
@@ -181,6 +179,8 @@ from
 Artwork can be fetched from TMDB when needed and handled through browser caching rather than unnecessarily storing large image files inside your personal library data.
 
 This keeps your actual library data lightweight even when your collection grows significantly.
+
+<img width="1266" height="559" alt="{60D30F26-31F6-4AD1-A345-A76FDDDD0A98}" src="https://github.com/user-attachments/assets/60c89b93-babf-4c70-9e0a-88e9c9fdac3f" />
 
 ---
 
