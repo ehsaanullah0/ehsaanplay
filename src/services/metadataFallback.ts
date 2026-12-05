@@ -311,8 +311,15 @@ export async function fetchDetailsWithFallback(
     // ALWAYS PREFER TMDB FOR BACKDROP IMAGE FOR HIGH QUALITY (even when added from OMDb)
     if (tmdbDetails?.backdropUrl && tmdbDetails.backdropUrl.length > 5 && !tmdbDetails.backdropUrl.includes('N/A')) {
       merged.backdropUrl = tmdbDetails.backdropUrl;
-    } else if (omdbDetails?.backdropUrl && omdbDetails.backdropUrl.includes('image.tmdb.org')) {
-      merged.backdropUrl = omdbDetails.backdropUrl;
+    } else if (omdbDetails?.backdropUrl) {
+      try {
+        const omdbBackdropHost = new URL(omdbDetails.backdropUrl).hostname.toLowerCase();
+        if (omdbBackdropHost === 'image.tmdb.org') {
+          merged.backdropUrl = omdbDetails.backdropUrl;
+        }
+      } catch {
+        // Ignore invalid URL values from fallback metadata
+      }
     }
 
     if (tmdbDetails?.tmdbId && !merged.tmdbId) {
