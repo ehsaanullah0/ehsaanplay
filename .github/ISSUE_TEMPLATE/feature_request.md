@@ -7,6 +7,5 @@ assignees: ''
 
 ---
 
-## give me time for atleast 2 days to investigate and implement the feature.
-- **Is your feature request related to a problem? Please describe.**
-- Add any other context or screenshots about the feature request here.
+if you have any feature request or idea please give it in discussion/51
+https://github.com/ehsaanullah0/ehsaanplay/discussions/51
