@@ -552,7 +552,12 @@ async function startServer() {
     const title = (req.query.title as string || '').trim();
     const year = (req.query.year as string || '').trim();
     const imdbId = (req.query.imdbId as string || '').trim();
-    const mediaType = (req.query.type as string || 'movie').trim();
+    const rawMediaType = (req.query.type as string || '').trim().toLowerCase();
+    const mediaType = rawMediaType === 'movie'
+      ? 'movie'
+      : (rawMediaType === 'tv' || rawMediaType === 'series' || rawMediaType === 'show')
+        ? 'tv'
+        : 'movie';
 
     if (!title && !imdbId) {
       return res.status(400).json({ error: 'Missing title or imdbId parameter' });
