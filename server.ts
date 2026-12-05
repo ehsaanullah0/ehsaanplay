@@ -977,12 +977,16 @@ Selection Criteria:
       return res.status(403).json({ error: 'Host not permitted for image proxy' });
     }
 
-    const safeUrl = new URL(`https://${host}`);
-    safeUrl.pathname = parsed.pathname;
-    safeUrl.search = parsed.search;
     if (parsed.port) {
-      safeUrl.port = parsed.port;
+      return res.status(403).json({ error: 'Explicit ports are not allowed' });
     }
+
+    const safeUrl = new URL(parsed.toString());
+    safeUrl.protocol = 'https:';
+    safeUrl.hostname = host;
+    safeUrl.port = '';
+    safeUrl.username = '';
+    safeUrl.password = '';
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 8000);
