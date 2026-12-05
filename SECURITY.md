@@ -7,6 +7,9 @@
 >
 > EHSAAN PLAY is provided on an **as-is and as-available basis**, subject to the repository licence and applicable law.
 
+# ehsaanplay runs on simple rule :
+if your browser is safe then your data in ehsaanplay is also safe
+
 ---
 
 ## 📌 1. Scope and Security Approach
@@ -212,6 +215,6 @@ Users must ensure that their use of these services and any content they add comp
 
 *Built independently. Developed with AI assistance. Maintained with responsibility.*
 
-<sub>Last reviewed: 19 November 2026</sub>
+<sub>Last reviewed: 4 december 2026</sub>
 
 </div>
