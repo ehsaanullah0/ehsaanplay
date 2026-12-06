@@ -1,0 +1,95 @@
+name: Copilot Autofix -> PR -> Auto-merge
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  security-events: write
+
+concurrency:
+  group: copilot-autofix
+  cancel-in-progress: false
+
+jobs:
+  autofix:
+    runs-on: ubuntu-latest
+    env:
+      # Falls back to the default token if you haven't created AUTOFIX_TOKEN (a PAT)
+      GH_TOKEN: ${{ secrets.AUTOFIX_TOKEN || secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      BASE: main
+      MAX_PRS: "3"
+    steps:
+      - name: Generate fixes, open PRs, enable auto-merge
+        shell: bash
+        run: |
+          set -uo pipefail
+
+          base_sha=$(gh api "repos/$REPO/git/ref/heads/$BASE" --jq .object.sha)
+
+          alerts=$(gh api --paginate \
+            "repos/$REPO/code-scanning/alerts?state=open&ref=refs/heads/$BASE&per_page=100" \
+            --jq '.[] | [.number, .most_recent_instance.location.path, .rule.id] | @tsv')
+
+          # Files already touched by an open autofix PR (skip them to avoid conflicts)
+          busy=$(gh pr list --repo "$REPO" --state open --json headRefName,files \
+            --jq '.[] | select(.headRefName|startswith("copilot-autofix/")) | .files[].path' || true)
+
+          count=0
+          while IFS=$'\t' read -r num path rule; do
+            [ -z "${num:-}" ] && continue
+            [ "$count" -ge "$MAX_PRS" ] && break
+
+            if grep -qxF "$path" <<< "$busy"; then
+              echo "#$num: $path already has an open autofix PR, skipping"; continue
+            fi
+
+            branch="copilot-autofix/alert-$num"
+            echo "== Alert #$num ($rule) in $path"
+
+            # 1. Ask Copilot Autofix to generate a fix (ignore error if one exists already)
+            gh api -X POST "repos/$REPO/code-scanning/alerts/$num/autofix" >/dev/null 2>&1 || true
+
+            # 2. Wait for it (up to ~4 min)
+            status=pending
+            for i in $(seq 1 24); do
+              status=$(gh api "repos/$REPO/code-scanning/alerts/$num/autofix" --jq .status 2>/dev/null || echo error)
+              [ "$status" != "pending" ] && break
+              sleep 10
+            done
+            if [ "$status" != "success" ]; then
+              echo "#$num: no usable autofix (status=$status), skipping"; continue
+            fi
+
+            # 3. Create branch + commit the suggested fix to it
+            gh api -X POST "repos/$REPO/git/refs" -f ref="refs/heads/$branch" -f sha="$base_sha" >/dev/null \
+              || { echo "#$num: branch exists, skipping"; continue; }
+
+            if ! gh api -X POST "repos/$REPO/code-scanning/alerts/$num/autofix/commits" \
+                 -f target_ref="refs/heads/$branch" \
+                 -f message="fix: Copilot Autofix for code scanning alert #$num ($rule)" >/dev/null; then
+              echo "#$num: commit failed"
+              gh api -X DELETE "repos/$REPO/git/refs/heads/$branch" >/dev/null || true
+              continue
+            fi
+
+            # 4. Open PR
+            pr_url=$(gh pr create --repo "$REPO" --base "$BASE" --head "$branch" \
+              --title "Fix code scanning alert #$num: $rule" \
+              --body "Automated Copilot Autofix for code scanning alert #$num (`$rule`) in `$path`.
+
+          Auto-merge is enabled and will merge once required checks pass.") || continue
+
+            # 5. Auto-merge when checks pass
+            gh pr merge "$pr_url" --repo "$REPO" --auto --squash --delete-branch \
+              || echo "Could not enable auto-merge on $pr_url (check repo settings)"
+
+            busy="$busy"$'\n'"$path"
+            count=$((count+1))
+          done <<< "$alerts"
+
+          echo "Opened $count PR(s)."
