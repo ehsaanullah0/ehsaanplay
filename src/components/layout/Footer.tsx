@@ -1,5 +1,6 @@
 import React from 'react';
-import { Github, ExternalLink, Coffee, History, Code2, X } from 'lucide-react';
+import { ExternalLink, Coffee, History, Code2, X } from 'lucide-react';
+import { GithubMark } from '../common/GithubMark';
 import { CHANGELOG_VERSIONS } from '../../data/changelogData';
 
 interface FooterProps {
@@ -82,7 +83,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenChangelog, onOpenLicense, 
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[var(--bg-card-yellow)] hover:opacity-90 text-[var(--text-card-yellow)] text-xs font-bold transition shadow-xs active:scale-95 group border border-[var(--border-subtle)]"
               title="View GitHub Repository"
             >
-              <Github className="w-4 h-4 text-[var(--text-card-yellow)] group-hover:scale-110 transition-transform" />
+              <GithubMark className="w-4 h-4 text-[var(--text-card-yellow)] group-hover:scale-110 transition-transform" />
               <span>GitHub</span>
               <ExternalLink className="w-3 h-3 opacity-70 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
             </a>
