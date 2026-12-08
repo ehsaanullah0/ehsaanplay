@@ -37,6 +37,7 @@ import { CHANGELOG_VERSIONS } from '../../data/changelogData';
 import { DeviceTransferView } from './DeviceTransferView';
 import { SupabaseSyncSettingsView } from './SupabaseSyncSettingsView';
 import { ResumeDatabaseView } from './ResumeDatabaseView';
+import { GithubMark } from '../common/GithubMark';
 import {
   Palette,
   HardDrive,
@@ -52,7 +53,6 @@ import {
   Database,
   RefreshCw,
   Info,
-  Github,
   ExternalLink,
   Code2,
   Keyboard,
@@ -3681,7 +3681,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                     className="w-10 h-10 rounded-full bg-[var(--chip-bg)] text-[var(--text-primary)] flex items-center justify-center hover:bg-[var(--accent-primary)] hover:text-[var(--bg-primary)] transition active:scale-95 shadow-2xs border border-[var(--border-subtle)]"
                     aria-label="GitHub Repository"
                   >
-                    <Github className="w-4 h-4" />
+                    <GithubMark className="w-4 h-4" />
                   </a>
                 </div>
               </div>
@@ -3712,7 +3712,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                   className="w-10 h-10 rounded-full bg-[var(--bg-card-yellow)] text-[var(--text-card-yellow)] flex items-center justify-center hover:scale-105 hover:opacity-90 transition active:scale-95 border border-[var(--border-subtle)] shadow-2xs"
                   aria-label="GitHub"
                 >
-                  <Github className="w-4 h-4 text-[var(--text-card-yellow)]" />
+                  <GithubMark className="w-4 h-4 text-[var(--text-card-yellow)]" />
                 </a>
 
                 <a
