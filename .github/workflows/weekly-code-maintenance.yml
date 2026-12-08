@@ -1,0 +1,66 @@
+name: Weekly Code Maintenance
+
+on:
+  schedule:
+    # Every Monday at 05:30 UTC (11:00 AM IST).
+    - cron: "30 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: weekly-code-maintenance
+  cancel-in-progress: false
+
+jobs:
+  dependency-maintenance:
+    name: Update and validate dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Update dependencies within declared version ranges
+        run: bun update
+
+      - name: Verify updated lockfile
+        run: bun install --frozen-lockfile
+
+      - name: Check TypeScript
+        run: bun run lint
+
+      - name: Verify production build
+        run: bun run build
+
+      - name: Open or update maintenance pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/weekly-dependency-maintenance
+          delete-branch: true
+          commit-message: "chore(deps): weekly Bun dependency update"
+          title: "chore(deps): weekly dependency maintenance"
+          body: |
+            ## Weekly automated maintenance
+
+            This pull request updates dependencies within the version ranges already declared in `package.json`.
+
+            **Automated checks completed before this PR was created:**
+            - Bun lockfile installation and consistency check
+            - TypeScript check (`bun run lint`)
+            - Production build (`bun run build`)
+
+            No application source files are changed by this workflow. Review the dependency diff and merge when ready.
+
+            ---
+            _Created automatically every Monday by GitHub Actions._
