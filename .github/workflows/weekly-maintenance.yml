@@ -29,8 +29,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
 
       - name: Generate or refresh dependency lockfile
         run: npm install --package-lock-only --ignore-scripts
@@ -67,6 +65,5 @@ jobs:
             - Runs the TypeScript check and production build before proposing changes.
 
             Please review the dependency diff and CI results before merging.
-          labels: dependencies, automated
           add-paths: |
             package-lock.json
