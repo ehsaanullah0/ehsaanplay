@@ -72,7 +72,7 @@ EHSAAN PLAY is an independently developed personal-library application, not a st
 
 </table>
 
-## if found any bug or request any feature then please open an[ github-issue](https://github.com/ehsaanullah0/ehsaanplay/issues)
+### 💥 "[found any bug](https://github.com/ehsaanullah0/ehsaanplay/issues)" or "[request any feature](https://github.com/ehsaanullah0/ehsaanplay/discussions/51)"
 
 ---
 
