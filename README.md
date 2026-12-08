@@ -161,7 +161,7 @@ EHSAAN PLAY is an independently developed personal-library application, not a st
 
 > [!IMPORTANT]
 > ### WANT STREAMING, REFFER [VEGA-ORG](https://github.com/vega-org)
-> this is **not a streaming platform**. EHSAAN PLAY is a personal library for discovering, organizing, rating, and keeping track of movies and TV series.
+> EHSAAN PLAY is a personal library for discovering, organizing, rating, and keeping track of movies and TV series. Not streaming there.
 
 ---
 
