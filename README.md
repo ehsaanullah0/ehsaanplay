@@ -31,9 +31,7 @@
 [<img width="212" height="60" alt="Gemini_Generated_Image_f0kvvof0kvvof0kv-removebg-preview" src="https://github.com/user-attachments/assets/7c72a19e-dd4b-4067-b9c2-62eb75233920" />
 ](https://github.com/ehsaanullah0/ehsaanplay/releases)
 </a>
-
-> [!CAUTION]
-> ready for expressive tracker, a new way to track budgets and expences.
+ready for expressive tracker, a new way to track budgets and expences.
 
 ---
 
