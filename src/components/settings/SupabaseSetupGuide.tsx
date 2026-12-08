@@ -254,7 +254,7 @@ export const SupabaseSetupGuide: React.FC<SupabaseSetupGuideProps> = ({
       shape: 'arch',
       title: 'Connect & verify schema',
       description:
-        'Paste the Project URL and Publishable Key into the credentials form above and tap Connect Database. EhsaanPlay verifies endpoint reachability, schema tables, and Row Level Security automatically.',
+        'Paste the Project URL and Publishable Key into the credentials form below and tap Connect Database. EhsaanPlay verifies endpoint reachability, schema tables, and Row Level Security automatically.',
       extra: onTestConnection ? (
         <button
           type="button"
@@ -340,21 +340,21 @@ export const SupabaseSetupGuide: React.FC<SupabaseSetupGuideProps> = ({
 
   return (
     <div className="pt-4 space-y-7 animate-fade-in">
-      {/* Video Walkthrough Card: Google Vids Guide */}
-      <div className="rounded-[1.75rem] bg-[var(--bg-surface-card)] border border-[var(--border-subtle)] p-4 sm:p-5 space-y-3.5 shadow-xs">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      {/* Video Walkthrough Card: Open Video Guide in Browser */}
+      <div className="rounded-[1.75rem] bg-[var(--bg-surface-card)] border border-[var(--border-subtle)] p-4 sm:p-5 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
           <div className="flex items-start gap-3 min-w-0 flex-1">
-            <div className="w-10 h-10 rounded-2xl bg-[var(--accent-secondary)] text-[var(--accent-secondary-text)] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-[var(--accent-secondary)] text-[var(--accent-secondary-text)] flex items-center justify-center shrink-0 mt-0.5">
               <PlayCircle className="w-5 h-5 stroke-[2.2]" />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="text-[10px] font-black uppercase tracking-widest text-[var(--accent-primary)]">
                 Video Walkthrough
               </div>
-              <h5 className="text-base sm:text-[17px] font-extrabold text-[var(--text-primary)] tracking-tight leading-snug">
+              <h5 className="text-[15px] sm:text-[17px] font-extrabold text-[var(--text-primary)] tracking-tight leading-snug mt-0.5">
                 How to connect Supabase to EHSAAN PLAY
               </h5>
-              <p className="mt-0.5 text-xs text-[var(--text-secondary)] leading-relaxed">
+              <p className="mt-1 text-xs text-[var(--text-secondary)] leading-relaxed">
                 Watch the quick video guide to set up your database, run the SQL schema, and sync your library.
               </p>
             </div>
@@ -364,22 +364,12 @@ export const SupabaseSetupGuide: React.FC<SupabaseSetupGuideProps> = ({
             href="https://docs.google.com/videos/d/19Pf4ygSsrRM0vZKS1dHJrNRzNFZZ9_7SERHWRFxTJ-I/play?usp=sharing"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[var(--accent-primary)] text-[var(--bg-primary)] text-xs font-extrabold hover:opacity-92 active:scale-95 transition shadow-2xs shrink-0"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[var(--accent-primary)] text-[var(--bg-primary)] text-xs font-extrabold hover:opacity-92 active:scale-95 transition shadow-2xs shrink-0"
           >
+            <PlayCircle className="w-3.5 h-3.5 stroke-[2.5]" />
             <span>Open Video</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </a>
-        </div>
-
-        <div className="hidden md:block relative w-full aspect-video rounded-2xl overflow-hidden bg-[var(--bg-primary)] border border-[var(--border-subtle)] shadow-2xs">
-          <iframe
-            src="https://docs.google.com/videos/d/19Pf4ygSsrRM0vZKS1dHJrNRzNFZZ9_7SERHWRFxTJ-I/preview"
-            title="Video Guide: Connect Supabase to EHSAAN PLAY"
-            allow="autoplay; fullscreen; picture-in-picture"
-            allowFullScreen
-            loading="lazy"
-            className="w-full h-full border-0"
-          />
         </div>
       </div>
 
@@ -480,7 +470,7 @@ export const SupabaseSetupGuide: React.FC<SupabaseSetupGuideProps> = ({
                     {faq.question}
                   </span>
                   <ChevronDown
-                    className={`w-4 h-4 text-[var(--text-secondary)] shrink-0 transition-transform duration-200 ${
+                    className={`w-4 h-4 text-[var(--text-secondary)] mono-accent-deep-red shrink-0 transition-transform duration-200 ${
                       isOpen ? 'rotate-180 text-[var(--accent-primary)]' : ''
                     }`}
                   />

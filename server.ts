@@ -456,7 +456,11 @@ async function startServer() {
     const title = req.query.t as string;
     const query = req.query.s as string;
     const customKey = (req.headers['x-omdb-api-key'] as string) || (req.query.apikey as string);
-    const apiKey = (customKey && customKey.trim()) || process.env.OMDB_API_KEY || process.env.VITE_OMDB_API_KEY || 'use your own api keys';
+    const apiKey = (customKey && customKey.trim()) || process.env.OMDB_API_KEY || process.env.VITE_OMDB_API_KEY || '';
+
+    if (!apiKey) {
+      return res.status(503).json({ Response: 'False', Error: 'OMDb API key is not configured.' });
+    }
 
     if (!imdbId && !title && !query) {
       return res.status(400).json({ Response: 'False', Error: 'Missing i (imdbId), t (title), or s (search) query parameter' });
@@ -500,8 +504,12 @@ async function startServer() {
     
     // Key resolution order: header override > server env secret > client vite env secret > default fallback
     const customHeaderKey = req.headers['x-tmdb-api-key'] as string;
-    const apiKey = customHeaderKey || process.env.TMDB_API_KEY || process.env.VITE_TMDB_API_KEY || 'use your own api keys';
+    const apiKey = customHeaderKey || process.env.TMDB_API_KEY || process.env.VITE_TMDB_API_KEY || '';
     const bearerToken = process.env.TMDB_READ_ACCESS_TOKEN;
+
+    if (!apiKey && !bearerToken) {
+      return res.status(503).json({ error: 'TMDB credentials are not configured.' });
+    }
 
     try {
       const cleanEndpoint = endpoint.replace(/^\/+/, '');
@@ -552,12 +560,7 @@ async function startServer() {
     const title = (req.query.title as string || '').trim();
     const year = (req.query.year as string || '').trim();
     const imdbId = (req.query.imdbId as string || '').trim();
-    const rawMediaType = (req.query.type as string || '').trim().toLowerCase();
-    const mediaType = rawMediaType === 'movie'
-      ? 'movie'
-      : (rawMediaType === 'tv' || rawMediaType === 'series' || rawMediaType === 'show')
-        ? 'tv'
-        : 'movie';
+    const mediaType = (req.query.type as string || 'movie').trim();
 
     if (!title && !imdbId) {
       return res.status(400).json({ error: 'Missing title or imdbId parameter' });
@@ -570,19 +573,10 @@ async function startServer() {
       let tmdbId: number | null = null;
       let actualType = mediaType;
 
-      if (imdbId) {
-        // Strict allowlist: IMDb title IDs are "tt" followed by digits.
-        // This prevents path/query manipulation in outbound URL construction.
-        if (!/^tt\d{7,9}$/.test(imdbId)) {
-          return res.status(400).json({ error: 'Invalid imdbId format' });
-        }
-
-        const apiKey = process.env.TMDB_API_KEY || process.env.VITE_TMDB_API_KEY || 'use your own api keys';
-        const findUrl = new URL(`https://api.themoviedb.org/3/find/${encodeURIComponent(imdbId)}`);
-        findUrl.searchParams.set('api_key', apiKey);
-        findUrl.searchParams.set('external_source', 'imdb_id');
-
-        const findRes = await fetch(findUrl.toString());
+      if (imdbId && imdbId.startsWith('tt') && (process.env.TMDB_API_KEY || process.env.VITE_TMDB_API_KEY)) {
+        const apiKey = process.env.TMDB_API_KEY || process.env.VITE_TMDB_API_KEY || '';
+        const findUrl = `https://api.themoviedb.org/3/find/${imdbId}?api_key=${apiKey}&external_source=imdb_id`;
+        const findRes = await fetch(findUrl);
         if (findRes.ok) {
           const findData = await findRes.json();
           const match = findData.movie_results?.[0] || findData.tv_results?.[0];
@@ -595,7 +589,7 @@ async function startServer() {
 
       // 2. Query TMDB Watch Providers if TMDB ID resolved
       if (tmdbId) {
-        const apiKey = process.env.TMDB_API_KEY || process.env.VITE_TMDB_API_KEY || 'use your own api keys';
+        const apiKey = process.env.TMDB_API_KEY || process.env.VITE_TMDB_API_KEY || '';
         const provUrl = `https://api.themoviedb.org/3/${actualType}/${tmdbId}/watch/providers?api_key=${apiKey}`;
         const provRes = await fetch(provUrl);
         if (provRes.ok) {
@@ -724,7 +718,7 @@ async function startServer() {
         apiKey,
         httpOptions: {
           headers: {
-            'User-Agent': 'EhsaanPlay',
+            'User-Agent': 'EHSAAN-PLAY',
           },
         },
       });
@@ -765,7 +759,7 @@ async function startServer() {
         return res.status(400).json({
           ok: false,
           state: 'invalid_key',
-          message: 'Invalid Gemini API key. Please verify your key from Google AI Studio.',
+          message: 'Invalid Gemini API key. Please verify the key in your Google AI account.',
         });
       }
 
@@ -773,7 +767,7 @@ async function startServer() {
         return res.status(429).json({
           ok: false,
           state: 'connection_error',
-          message: 'Gemini API quota exceeded. Please check your rate limits in Google AI Studio.',
+          message: 'Gemini API quota exceeded. Please check your Google API rate limits.',
         });
       }
 
@@ -821,7 +815,7 @@ async function startServer() {
         apiKey,
         httpOptions: {
           headers: {
-            'User-Agent': 'EhsaanPlay',
+            'User-Agent': 'EHSAAN-PLAY',
           },
         },
       });
@@ -911,7 +905,7 @@ Selection Criteria:
         return res.status(429).json({
           ok: false,
           state: 'quota_exceeded',
-          error: 'Gemini API quota exceeded. Please wait a moment or check your Google AI Studio plan.',
+          error: 'Gemini API quota exceeded. Please wait a moment or check your Google API plan.',
         });
       }
 
@@ -937,31 +931,6 @@ Selection Criteria:
     'trakt.tv',
   ];
 
-  const isPrivateOrLocalHostname = (hostname: string): boolean => {
-    const h = hostname.toLowerCase();
-    if (h === 'localhost' || h.endsWith('.localhost')) return true;
-
-    const ipv4Match = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-    if (ipv4Match) {
-      const parts = ipv4Match.slice(1).map(Number);
-      if (parts.some((n) => n < 0 || n > 255)) return true;
-      const [a, b] = parts;
-      return (
-        a === 10 ||
-        a === 127 ||
-        (a === 169 && b === 254) ||
-        (a === 172 && b >= 16 && b <= 31) ||
-        (a === 192 && b === 168)
-      );
-    }
-
-    if (h === '::1' || h.startsWith('fc') || h.startsWith('fd') || h.startsWith('fe80:')) {
-      return true;
-    }
-
-    return false;
-  };
-
   app.get('/api/image-proxy', async (req: Request, res: Response) => {
     const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
     if (!rawUrl) {
@@ -979,34 +948,19 @@ Selection Criteria:
       return res.status(403).json({ error: 'Only HTTPS image URLs are allowed' });
     }
 
-    if (parsed.username || parsed.password) {
-      return res.status(403).json({ error: 'URL credentials are not allowed' });
-    }
-
     const host = parsed.hostname.toLowerCase();
     const isAllowedHost = ALLOWED_IMAGE_HOST_SUFFIXES.some(
       (suffix) => host === suffix || host.endsWith(`.${suffix}`)
     );
-    if (!isAllowedHost || isPrivateOrLocalHostname(host)) {
+    if (!isAllowedHost) {
       return res.status(403).json({ error: 'Host not permitted for image proxy' });
     }
-
-    if (parsed.port) {
-      return res.status(403).json({ error: 'Explicit ports are not allowed' });
-    }
-
-    const safeUrl = new URL(parsed.toString());
-    safeUrl.protocol = 'https:';
-    safeUrl.hostname = host;
-    safeUrl.port = '';
-    safeUrl.username = '';
-    safeUrl.password = '';
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 8000);
 
     try {
-      const upstream = await fetch(safeUrl.toString(), {
+      const upstream = await fetch(parsed.toString(), {
         signal: controller.signal,
         headers: {
           'User-Agent': 'Mozilla/5.0 (compatible; EhsaanPlay/1.0)',

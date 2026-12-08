@@ -337,13 +337,14 @@ export const TrendingGenresView: React.FC<TrendingGenresViewProps> = ({
               <button
                 key={genre.id}
                 type="button"
+                data-selected={isSelectedInMix}
                 onClick={() => handlePillClick(genre)}
                 onContextMenu={e => handleContextMenu(e, genre)}
                 onTouchStart={() => handleTouchStart(genre)}
                 onTouchEnd={handleTouchEnd}
                 onMouseDown={() => handleTouchStart(genre)}
                 onMouseUp={handleTouchEnd}
-                className={`px-5 py-2.5 sm:px-6 sm:py-3 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer shadow-2xs active:scale-95 select-none border flex items-center gap-2 group ${
+                className={`genre-pill genre-pill-interactive px-5 py-2.5 sm:px-6 sm:py-3 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer shadow-2xs active:scale-95 select-none border flex items-center gap-2 group ${
                   isSelectedInMix
                     ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] border-transparent ring-2 ring-[var(--accent-primary)]/40 scale-105'
                     : isMixMode

@@ -458,7 +458,7 @@ export const ImdbPreviewModal: React.FC<ImdbPreviewModalProps> = ({
           {/* 3. Empty / Initial Prompt State */}
           {!isLoading && !fetchError && !previewData && (
             <div className="flex flex-col items-center text-center py-8 sm:py-10 px-4 space-y-2.5 select-none">
-              <StickerImdbReady className="w-40 h-32 sm:w-44 sm:h-36" />
+              <StickerImdbReady className="w-56 h-44 sm:w-64 sm:h-52" />
               <h3 className="text-base sm:text-lg font-black text-[var(--text-primary)]">
                 Ready for IMDb Link or Title ID
               </h3>
@@ -607,7 +607,7 @@ export const ImdbPreviewModal: React.FC<ImdbPreviewModalProps> = ({
                       {previewData.genresList.map(g => (
                         <span
                           key={g}
-                          className="px-2.5 py-0.5 rounded-full bg-[var(--chip-bg)] text-[var(--chip-text)] text-xs font-bold"
+                          className="genre-pill px-2.5 py-0.5 rounded-full bg-[var(--chip-bg)] text-[var(--chip-text)] text-xs font-bold"
                         >
                           {g}
                         </span>

@@ -208,7 +208,7 @@ export const HomeCustomizeModal: React.FC<HomeCustomizeModalProps> = ({
       >
         <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-2">
-            <Pencil className="w-4 h-4 text-[var(--accent-primary)]" />
+            <Pencil className="w-4 h-4 text-[var(--accent-primary)] mono-accent-deep-red" />
             <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
               Rearrange Home Page
             </h2>
@@ -393,7 +393,7 @@ export const LibraryStats: React.FC<LibraryStatsProps> = React.memo(({
                 title="Customize & Rearrange Home Page"
                 className="p-2 rounded-full bg-[var(--chip-bg)] hover:opacity-85 text-[var(--text-primary)] transition active:scale-95 cursor-pointer"
               >
-                <Pencil className="w-4 h-4" />
+                <Pencil className="w-4 h-4 mono-accent-deep-red" />
               </button>
             )}
           </div>

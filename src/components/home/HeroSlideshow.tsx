@@ -65,11 +65,13 @@ export const HeroSlideshow: React.FC<HeroSlideshowProps> = ({
   };
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartXRef.current = e.touches[0].clientX;
+    if (e.touches[0]) {
+      touchStartXRef.current = e.touches[0].clientX;
+    }
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartXRef.current === null) return;
+    if (touchStartXRef.current === null || !e.changedTouches[0]) return;
     const touchEndX = e.changedTouches[0].clientX;
     const diff = touchStartXRef.current - touchEndX;
 
@@ -176,7 +178,7 @@ export const HeroSlideshow: React.FC<HeroSlideshowProps> = ({
                       {genres.map((g) => (
                         <span
                           key={g}
-                          className="px-2.5 py-0.5 rounded-full bg-[var(--accent-primary)] text-[var(--bg-primary)] text-[10px] sm:text-xs font-black uppercase tracking-wider shadow-xs border border-black/10"
+                          className="genre-pill px-2.5 py-0.5 rounded-full bg-[var(--accent-primary)] text-[var(--bg-primary)] text-[10px] sm:text-xs font-black uppercase tracking-wider shadow-xs border border-black/10"
                         >
                           {g}
                         </span>
@@ -203,7 +205,7 @@ export const HeroSlideshow: React.FC<HeroSlideshowProps> = ({
           aria-label="Previous featured title"
           className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/40 hover:bg-black/70 text-white border border-white/20 backdrop-blur-md flex items-center justify-center transition-all active:scale-90 opacity-0 group-hover:opacity-100 shadow-md"
         >
-          <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
+          <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6 mono-accent-deep-red-on-dark" />
         </button>
       )}
 
@@ -215,7 +217,7 @@ export const HeroSlideshow: React.FC<HeroSlideshowProps> = ({
           aria-label="Next featured title"
           className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/40 hover:bg-black/70 text-white border border-white/20 backdrop-blur-md flex items-center justify-center transition-all active:scale-90 opacity-0 group-hover:opacity-100 shadow-md"
         >
-          <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
+          <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6 mono-accent-deep-red-on-dark" />
         </button>
       )}
 

@@ -583,7 +583,7 @@ export const MoviePoster: React.FC<MoviePosterProps> = React.memo(({
                           <FolderPlus className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                           <span className="truncate">Add to List</span>
                         </div>
-                        <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 opacity-60" />
+                        <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 opacity-60 mono-accent-deep-red" />
                       </button>
 
                       {/* 4. Remove Button (only when saved in Watchlist or In-Progress with handler) */}
@@ -613,7 +613,7 @@ export const MoviePoster: React.FC<MoviePosterProps> = React.memo(({
                         }}
                         className="flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-[var(--accent-primary)] hover:underline cursor-pointer touch-manipulation"
                       >
-                        <ChevronLeft className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                        <ChevronLeft className="w-3 h-3 sm:w-3.5 sm:h-3.5 mono-accent-deep-red" />
                         <span>Back</span>
                       </button>
                       <button
@@ -677,7 +677,7 @@ export const MoviePoster: React.FC<MoviePosterProps> = React.memo(({
               {item.title}
             </h3>
 
-            <div className="mt-1 flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+            <div className="mt-1 flex items-center flex-wrap gap-x-1.5 gap-y-0.5 text-[11px] sm:text-xs text-[var(--text-secondary)]">
               <span>{item.year}</span>
               <span aria-hidden="true">·</span>
               <span className="capitalize">{item.type === 'tv' ? 'Series' : 'Movie'}</span>

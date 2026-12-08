@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { FilterState, SortOption, FilterStatus, RATING_TAGS } from '../../types/movie';
 import { useRegisterBackAction } from '../../contexts/BackNavigationContext';
 import { X, RotateCcw, ChevronDown } from 'lucide-react';
@@ -22,7 +23,7 @@ export const FilterSheet: React.FC<FilterSheetProps> = ({
 }) => {
   useRegisterBackAction(isOpen, onClose, 25);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   const statuses: { id: FilterStatus; label: string }[] = [
     { id: 'all', label: 'All Library' },
@@ -47,7 +48,7 @@ export const FilterSheet: React.FC<FilterSheetProps> = ({
     { id: 'title_asc', label: 'Title (A-Z)' },
   ];
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-xs p-0 sm:p-4">
       {/* Backdrop tap to close */}
       <div className="absolute inset-0" onClick={onClose} />
@@ -72,7 +73,7 @@ export const FilterSheet: React.FC<FilterSheetProps> = ({
               title="Hide filter sheet"
             >
               <span>Hide</span>
-              <ChevronDown className="w-4 h-4" />
+              <ChevronDown className="w-4 h-4 mono-accent-deep-red" />
             </button>
             <button
               onClick={onClose}
@@ -219,8 +220,9 @@ export const FilterSheet: React.FC<FilterSheetProps> = ({
                   return (
                     <button
                       key={genre}
+                      data-selected={isSelected}
                       onClick={() => onUpdateFilters({ genre })}
-                      className={`px-3 py-1 rounded-full text-xs font-medium transition ${
+                      className={`genre-pill genre-pill-interactive px-3 py-1 rounded-full text-xs font-medium transition border border-transparent ${
                         isSelected
                           ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] font-bold shadow-xs'
                           : 'bg-[var(--chip-bg)] text-[var(--text-primary)] hover:opacity-85'
@@ -252,6 +254,7 @@ export const FilterSheet: React.FC<FilterSheetProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

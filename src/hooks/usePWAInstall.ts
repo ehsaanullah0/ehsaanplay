@@ -233,8 +233,31 @@ function ensureOnlineListeners() {
     }
   };
 
+  const syncFromNavigator = () => {
+    if (typeof navigator !== 'undefined') {
+      notify(navigator.onLine);
+    }
+  };
+
   window.addEventListener('online', () => notify(true), { passive: true });
   window.addEventListener('offline', () => notify(false), { passive: true });
+  window.addEventListener('focus', syncFromNavigator, { passive: true });
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        syncFromNavigator();
+      }
+    });
+  }
+}
+
+export function recheckOnlineStatus(): boolean {
+  const current = typeof navigator !== 'undefined' ? navigator.onLine : true;
+  if (singletonIsOnline !== current) {
+    singletonIsOnline = current;
+    onlineSubscribers.forEach(cb => cb(current));
+  }
+  return current;
 }
 
 export function useOnlineStatus() {

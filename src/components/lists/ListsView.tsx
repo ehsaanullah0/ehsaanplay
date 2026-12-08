@@ -239,7 +239,7 @@ export const ListsView: React.FC<ListsViewProps> = React.memo(({
               }}
               className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold transition shadow-xs active:scale-95 cursor-pointer bg-[var(--chip-bg)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:bg-[var(--bg-surface-elevated)]"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4 mono-accent-deep-red" />
               <span>Back to Shelf</span>
             </button>
           ) : (
@@ -339,7 +339,7 @@ export const ListsView: React.FC<ListsViewProps> = React.memo(({
             ) : (
               /* Material Expressive Empty Shelf State */
               <div className="flex flex-col items-center justify-center py-14 sm:py-20 px-4 text-center max-w-sm mx-auto select-none">
-                <StickerEmptyLists className="w-44 h-36 sm:w-52 sm:h-40 mb-3" />
+                <StickerEmptyLists className="w-56 h-44 sm:w-72 sm:h-56 mb-4" />
                 <h3 className="text-xl font-bold text-[var(--text-primary)] tracking-tight">
                   Make your own little shelf.
                 </h3>

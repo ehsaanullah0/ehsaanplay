@@ -372,7 +372,7 @@ export async function fetchAndVerifyGenreTop50(
       throw new Error('Your Gemini API key is invalid. Please check your key in Settings.');
     }
     if (data.state === 'quota_exceeded' || res.status === 429) {
-      throw new Error('Gemini API quota exceeded. Please wait a moment or check your Google AI Studio quota.');
+      throw new Error('Gemini API quota exceeded. Please wait a moment or check your Google API quota.');
     }
     throw new Error(data.error || 'Failed to generate genre collection with Gemini.');
   }

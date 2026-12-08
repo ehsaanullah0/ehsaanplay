@@ -311,7 +311,7 @@ export const GenreTop50DetailView: React.FC<GenreTop50DetailViewProps> = ({
             aria-label="Back to Trending Genres"
             title="Back to Trending Genres"
           >
-            <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
+            <ArrowLeft className="w-4 h-4 stroke-[2.5] mono-accent-deep-red" />
           </button>
           <div>
             <div className="flex items-center gap-2">
@@ -416,8 +416,9 @@ export const GenreTop50DetailView: React.FC<GenreTop50DetailViewProps> = ({
                 <button
                   key={g.id}
                   type="button"
+                  data-selected={isSelected}
                   onClick={() => onSelectGenre(g, selectedCount)}
-                  className={`px-5 py-2.5 sm:px-6 sm:py-3 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer shadow-2xs active:scale-95 select-none ${
+                  className={`genre-pill genre-pill-interactive px-5 py-2.5 sm:px-6 sm:py-3 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer shadow-2xs active:scale-95 select-none ${
                     isSelected
                       ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] ring-2 ring-[var(--accent-primary)]/20'
                       : 'bg-[var(--chip-bg)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--border-subtle)]/40 border border-[var(--border-subtle)]'

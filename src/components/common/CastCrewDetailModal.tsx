@@ -570,7 +570,7 @@ export const CastCrewDetailModal: React.FC<CastCrewDetailModalProps> = ({
             title="Back to media preview (Esc)"
             aria-label="Back"
           >
-            <ArrowLeft className="w-4 h-4 text-[var(--accent-primary)]" />
+            <ArrowLeft className="w-4 h-4 text-[var(--accent-primary)] mono-accent-deep-red" />
             <span>Back</span>
           </button>
 
@@ -883,9 +883,9 @@ export const CastCrewDetailModal: React.FC<CastCrewDetailModalProps> = ({
                 >
                   <span>{isBioExpanded ? 'Show less' : 'Read full biography'}</span>
                   {isBioExpanded ? (
-                    <ChevronUp className="w-3.5 h-3.5" />
+                    <ChevronUp className="w-3.5 h-3.5 mono-accent-deep-red" />
                   ) : (
-                    <ChevronDown className="w-3.5 h-3.5" />
+                    <ChevronDown className="w-3.5 h-3.5 mono-accent-deep-red" />
                   )}
                 </button>
               )}
@@ -1187,7 +1187,7 @@ export const CastCrewDetailModal: React.FC<CastCrewDetailModalProps> = ({
             {/* Empty state or Credits Grid */}
             {displayedCredits.length === 0 ? (
               <div className="py-10 px-4 rounded-3xl bg-[var(--chip-bg)] border border-dashed border-[var(--border-subtle)] text-center flex flex-col items-center space-y-2.5">
-                <StickerEmptyCredits className="w-32 h-24 sm:w-36 sm:h-28" />
+                <StickerEmptyCredits className="w-48 h-38 sm:w-56 sm:h-44" />
                 <p className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
                   No titles match your active filters
                 </p>

@@ -2,7 +2,9 @@ import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { MediaItem, PersonalMediaState, CustomList } from '../../types/movie';
 import { resolveStateForMediaItem } from '../../utils/mediaDedup';
 import { MoviePoster } from '../common/MoviePoster';
-import { ChevronLeft, ChevronRight, Maximize2, Sparkles } from 'lucide-react';
+import { StickerOnlineOnlyRecommendations } from '../common/ExpressiveStickers';
+import { useOnlineStatus } from '../../hooks/usePWAInstall';
+import { ChevronLeft, ChevronRight, Maximize2, Sparkles, WifiOff } from 'lucide-react';
 
 interface RankingRailProps {
   title: string;
@@ -25,6 +27,8 @@ interface RankingRailProps {
   expandTooltip?: string;
   onRandomPick?: (items: MediaItem[]) => void;
   layout?: 'horizontal' | 'vertical';
+  isOnlineOnlyRail?: boolean;
+  imageStorageMode?: 'online' | 'offline';
 }
 
 export const RankingRail: React.FC<RankingRailProps> = React.memo(({
@@ -48,7 +52,10 @@ export const RankingRail: React.FC<RankingRailProps> = React.memo(({
   expandTooltip,
   onRandomPick,
   layout = 'horizontal',
+  isOnlineOnlyRail = false,
 }) => {
+  const isOnline = useOnlineStatus();
+  const isOfflineRestricted = isOnlineOnlyRail && !isOnline;
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isAtEnd, setIsAtEnd] = useState(false);
@@ -101,7 +108,8 @@ export const RankingRail: React.FC<RankingRailProps> = React.memo(({
     }
   };
 
-  if (items.length === 0) return null;
+  if (!isOnlineOnlyRail && items.length === 0) return null;
+  if (isOnlineOnlyRail && !isOfflineRestricted && items.length === 0) return null;
 
   return (
     <section className="mb-12 sm:mb-16">
@@ -117,7 +125,7 @@ export const RankingRail: React.FC<RankingRailProps> = React.memo(({
         </div>
 
         {/* Rail Scroll / Expand / Random Pick Controls */}
-        {layout === 'vertical' ? (
+        {!isOfflineRestricted && (layout === 'vertical' ? (
           <div className="flex items-center gap-1.5 shrink-0">
             {onRandomPick && items.length > 0 && (
               <button
@@ -184,7 +192,7 @@ export const RankingRail: React.FC<RankingRailProps> = React.memo(({
                   : 'bg-[var(--bg-card-yellow)] hover:opacity-90 text-[var(--text-card-yellow)] cursor-pointer'
               }`}
             >
-              <ChevronLeft className="w-4 h-4 stroke-[2.5]" />
+              <ChevronLeft className={`w-4 h-4 stroke-[2.5] ${isAtStart ? 'mono-accent-deep-red' : 'mono-accent-deep-red-on-card-yellow'}`} />
             </button>
 
             <button
@@ -193,14 +201,28 @@ export const RankingRail: React.FC<RankingRailProps> = React.memo(({
               aria-label="Scroll right"
               className="p-2 rounded-full bg-[var(--bg-card-yellow)] hover:opacity-90 text-[var(--text-card-yellow)] transition focus:outline-none shadow-2xs border border-[var(--border-subtle)] active:scale-95 cursor-pointer"
             >
-              <ChevronRight className="w-4 h-4 stroke-[2.5]" />
+              <ChevronRight className="w-4 h-4 stroke-[2.5] mono-accent-deep-red-on-card-yellow" />
             </button>
           </div>
-        )}
+        ))}
       </div>
 
-      {/* Items Container: Vertical Grid OR Horizontal Rail */}
-      {layout === 'vertical' ? (
+      {/* Items Container: Online-Only Notice OR Vertical Grid OR Horizontal Rail */}
+      {isOfflineRestricted ? (
+        <div className="p-6 sm:p-8 rounded-3xl bg-[var(--bg-surface-card)] border border-[var(--border-subtle)] text-center text-[var(--text-secondary)] shadow-2xs flex flex-col items-center select-none animate-fade-in">
+          <StickerOnlineOnlyRecommendations className="w-52 h-42 sm:w-64 sm:h-52 mb-2.5" />
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--bg-card-olive)] text-[var(--text-card-olive)] text-[10px] font-extrabold uppercase tracking-wider border border-[var(--border-subtle)] mb-2">
+            <WifiOff className="w-3 h-3 text-[var(--accent-primary)] stroke-[2.4]" />
+            <span>Online Only Feature</span>
+          </div>
+          <p className="text-sm sm:text-base font-extrabold text-[var(--text-primary)]">
+            {title} recommendations are only available when online
+          </p>
+          <p className="text-xs text-[var(--text-secondary)] mt-1 max-w-md leading-relaxed">
+            Offline artwork mode stores posters and backdrops exclusively for your Watchlist and Custom Lists.
+          </p>
+        </div>
+      ) : layout === 'vertical' ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6 pt-1">
           {items.map((item, index) => (
             <div key={item.id} className="w-full">

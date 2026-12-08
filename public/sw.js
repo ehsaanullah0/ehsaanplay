@@ -72,19 +72,14 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // TMDB Artwork: Network with cache fallback to ehsaan-movie-offline-images-v1
+  // TMDB Artwork: Serve from ehsaan-movie-offline-images-v1 if pre-cached for Watchlist/Custom Lists,
+  // otherwise stream from network without polluting the Watchlist-only offline cache.
   if (url.hostname.includes('image.tmdb.org') || url.hostname.includes('themoviedb.org')) {
     event.respondWith(
       caches.open('ehsaan-movie-offline-images-v1').then((artCache) => {
         return artCache.match(request, { ignoreSearch: true, ignoreVary: true }).then((cached) => {
           if (cached) return cached;
           return fetch(request)
-            .then((res) => {
-              if (res && res.status === 200) {
-                artCache.put(request, res.clone());
-              }
-              return res;
-            })
             .catch(() => {
               // Try matching by image filename on offline network failure
               const filename = url.pathname.split('/').pop()?.split('?')[0];

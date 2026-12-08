@@ -273,8 +273,12 @@ export const TrendingHeroShowcase: React.FC<TrendingHeroShowcaseProps> = ({
       aria-label="Trending Shows Coverflow"
       className="relative w-full min-h-[calc(100vh-4rem)] flex flex-col justify-between overflow-hidden select-none bg-[var(--bg-primary)] text-[var(--text-primary)] transition-colors duration-300"
       onWheel={handleWheel}
-      onTouchStart={e => handlePointerDown(e.touches[0].clientX)}
-      onTouchMove={e => handlePointerMove(e.touches[0].clientX)}
+      onTouchStart={e => {
+        if (e.touches[0]) handlePointerDown(e.touches[0].clientX);
+      }}
+      onTouchMove={e => {
+        if (e.touches[0]) handlePointerMove(e.touches[0].clientX);
+      }}
       onTouchEnd={handlePointerUp}
       onTouchCancel={handlePointerUp}
       onMouseDown={e => {
@@ -358,7 +362,7 @@ export const TrendingHeroShowcase: React.FC<TrendingHeroShowcaseProps> = ({
               aria-label="Previous Trending Title"
               className="p-2 rounded-full bg-[var(--chip-bg)] hover:bg-[var(--border-subtle)] text-[var(--text-primary)] transition active:scale-95 border border-[var(--border-subtle)] shadow-2xs cursor-pointer"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-4 h-4 mono-accent-deep-red" />
             </button>
             <button
               type="button"
@@ -366,7 +370,7 @@ export const TrendingHeroShowcase: React.FC<TrendingHeroShowcaseProps> = ({
               aria-label="Next Trending Title"
               className="p-2 rounded-full bg-[var(--chip-bg)] hover:bg-[var(--border-subtle)] text-[var(--text-primary)] transition active:scale-95 border border-[var(--border-subtle)] shadow-2xs cursor-pointer"
             >
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-4 h-4 mono-accent-deep-red" />
             </button>
           </div>
         </div>

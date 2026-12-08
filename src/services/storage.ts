@@ -40,6 +40,7 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionsConfig = {
 export const DEFAULT_SETTINGS: UserSettings = {
   theme: 'cream',
   colorScheme: 'orange',
+  previewButtonFormat: 'icon-only',
   backdropOpacity: 0.35,
   viewMode: 'grid',
   posterQuality: 'high',
@@ -200,7 +201,18 @@ export function loadUserSettings(): UserSettings {
       return { ...DEFAULT_SETTINGS };
     }
     const parsed = JSON.parse(raw);
-    const resolved: UserSettings = { ...DEFAULT_SETTINGS, ...parsed };
+    const resolved: UserSettings = {
+      ...DEFAULT_SETTINGS,
+      ...parsed,
+      homeSections: {
+        ...DEFAULT_SETTINGS.homeSections,
+        ...(parsed.homeSections || {}),
+      },
+      tweaks: {
+        ...DEFAULT_SETTINGS.tweaks,
+        ...(parsed.tweaks || {}),
+      },
+    };
     cachedUserSettings = resolved;
     return { ...resolved };
   } catch (err) {

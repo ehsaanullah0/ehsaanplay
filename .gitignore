@@ -1,8 +1,17 @@
 node_modules/
-build/
 dist/
+build/
 coverage/
 .DS_Store
 *.log
-.env*
+
+# Local credentials and environment files
+.env
+.env.*
 !.env.example
+
+# Local/editor/runtime data
+.aistudio/
+.vscode/
+.idea/
+*.local

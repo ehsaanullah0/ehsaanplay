@@ -1,14 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  Database,
   HardDrive,
   RefreshCw,
   ExternalLink,
   AlertTriangle,
   AlertCircle,
   Info,
-  CheckCircle2,
-  PieChart,
+  Bookmark,
 } from 'lucide-react';
 import {
   calculateStorageUsage,
@@ -149,6 +147,50 @@ export const SupabaseStorageUsageVisual: React.FC<SupabaseStorageUsageVisualProp
           <span className="text-[10px] font-bold text-[var(--text-secondary)] uppercase block">Utilization</span>
           <span className="text-sm font-black text-[var(--text-primary)] font-mono">{report.percentUsed}%</span>
         </div>
+      </div>
+
+      {/* Estimated Watchlist Capacity (500 MB Database) */}
+      <div className="p-3.5 rounded-2xl bg-[var(--chip-bg)] border border-[var(--border-subtle)] space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Bookmark className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+            <span className="text-xs font-bold text-[var(--text-primary)] truncate">
+              Est. Watchlist Capacity (500 MB)
+            </span>
+          </div>
+          <span className="text-[10px] font-mono font-semibold text-[var(--text-secondary)] shrink-0">
+            ~{report.watchlistCapacity.avgKbPerTitle} KB / title
+          </span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="p-2 rounded-xl bg-[var(--bg-surface-card)] border border-[var(--border-subtle)]">
+            <span className="text-[10px] font-bold text-[var(--text-secondary)] uppercase block">Total Cap</span>
+            <span className="text-xs sm:text-sm font-black text-[var(--text-primary)] font-mono tabular-nums">
+              ~{report.watchlistCapacity.estimatedTotalTitles.toLocaleString()}
+            </span>
+          </div>
+          <div className="p-2 rounded-xl bg-[var(--bg-surface-card)] border border-[var(--border-subtle)]">
+            <span className="text-[10px] font-bold text-[var(--text-secondary)] uppercase block">Remaining</span>
+            <span className="text-xs sm:text-sm font-black text-[var(--accent-primary)] font-mono tabular-nums">
+              ~{report.watchlistCapacity.estimatedRemainingTitles.toLocaleString()}
+            </span>
+          </div>
+          <div className="p-2 rounded-xl bg-[var(--bg-surface-card)] border border-[var(--border-subtle)]">
+            <span className="text-[10px] font-bold text-[var(--text-secondary)] uppercase block">Watchlist</span>
+            <span className="text-xs sm:text-sm font-black text-[var(--text-primary)] font-mono tabular-nums">
+              {report.itemCounts.watchlistTitles.toLocaleString()}
+            </span>
+          </div>
+        </div>
+
+        <p className="text-[10px] text-[var(--text-secondary)] leading-relaxed">
+          {report.watchlistCapacity.basis === 'watchlist'
+            ? `Based on your current ${report.watchlistCapacity.sampleCount.toLocaleString()} watchlist ${report.watchlistCapacity.sampleCount === 1 ? 'title' : 'titles'} (~${report.watchlistCapacity.avgKbPerTitle} KB/title incl. PostgreSQL indexes).`
+            : report.watchlistCapacity.basis === 'library'
+              ? `Based on your current ${report.watchlistCapacity.sampleCount.toLocaleString()} library ${report.watchlistCapacity.sampleCount === 1 ? 'title' : 'titles'} (~${report.watchlistCapacity.avgKbPerTitle} KB/title incl. PostgreSQL indexes).`
+              : `Baseline estimate (~${report.watchlistCapacity.avgKbPerTitle} KB/title). Refines automatically from your watchlist footprint.`}
+        </p>
       </div>
 
       {/* Threshold Warnings */}

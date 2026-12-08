@@ -2,9 +2,10 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { MediaItem, PersonalMediaState, MediaType, AppTweaksConfig, UserSettings, CustomList } from '../../types/movie';
 import { resolveStateForMediaItem } from '../../utils/mediaDedup';
 import { MoviePoster } from '../common/MoviePoster';
-import { StickerExploreCaughtUp } from '../common/ExpressiveStickers';
+import { StickerExploreCaughtUp, StickerOnlineOnlyRecommendations } from '../common/ExpressiveStickers';
 import { fetchExploreRecommendations } from '../../data/curatedCatalog';
-import { Compass, Sparkles, RefreshCw, Film, Tv, Loader2, Star, LayoutGrid, ChevronDown } from 'lucide-react';
+import { useOnlineStatus } from '../../hooks/usePWAInstall';
+import { Compass, Sparkles, RefreshCw, Film, Tv, Loader2, Star, LayoutGrid, ChevronDown, WifiOff } from 'lucide-react';
 
 interface ExploreSectionProps {
   mediaItems: MediaItem[];
@@ -24,6 +25,7 @@ interface ExploreSectionProps {
   onRemoveItemFromList?: (listId: string, mediaId: string) => void;
   tweaks?: AppTweaksConfig;
   recommendationProvider?: 'tmdb' | 'omdb';
+  imageStorageMode?: 'online' | 'offline';
   onUpdateSettings?: (partial: Partial<UserSettings>) => void;
 }
 
@@ -47,6 +49,8 @@ export const ExploreSection: React.FC<ExploreSectionProps> = React.memo(({
   recommendationProvider: initialProvider = 'tmdb',
   onUpdateSettings,
 }) => {
+  const isOnline = useOnlineStatus();
+  const isOfflineRestricted = !isOnline;
   const [provider, setProvider] = useState<'tmdb' | 'omdb'>(initialProvider);
   const providerCacheRef = useRef<Record<string, MediaItem[]>>({});
   const [extraExploreItems, setExtraExploreItems] = useState<MediaItem[]>([]);
@@ -64,6 +68,7 @@ export const ExploreSection: React.FC<ExploreSectionProps> = React.memo(({
 
   // Load recommendations according to active provider (TMDB or OMDb) with instant cache hit
   const loadExploreData = useCallback(async (prov: 'tmdb' | 'omdb' = provider, forceRefresh = false) => {
+    if (isOfflineRestricted) return;
     const cacheKey = `${prov}_${tmdbApiKey || ''}_${omdbApiKey || ''}`;
     if (!forceRefresh && providerCacheRef.current[cacheKey] && providerCacheRef.current[cacheKey].length >= 50) {
       setExtraExploreItems(providerCacheRef.current[cacheKey]);
@@ -82,11 +87,13 @@ export const ExploreSection: React.FC<ExploreSectionProps> = React.memo(({
     } finally {
       setIsLoading(false);
     }
-  }, [provider, tmdbApiKey, omdbApiKey]);
+  }, [provider, tmdbApiKey, omdbApiKey, isOfflineRestricted]);
 
   useEffect(() => {
-    loadExploreData(provider);
-  }, [provider, loadExploreData]);
+    if (!isOfflineRestricted) {
+      loadExploreData(provider);
+    }
+  }, [provider, loadExploreData, isOfflineRestricted]);
 
   // Switch between TMDB and OMDb recommendation engines
   const handleSwitchProvider = (newProvider: 'tmdb' | 'omdb') => {
@@ -229,7 +236,10 @@ export const ExploreSection: React.FC<ExploreSectionProps> = React.memo(({
   const showLabels = Boolean(tweaks?.showExploreFilterLabels);
 
   return (
-    <section className="mb-14 sm:mb-20 pt-8 border-t border-[var(--border-subtle)]">
+    <section
+      id="explore-recommendations"
+      className="mb-14 sm:mb-20 pt-8 border-t border-[var(--border-subtle)] scroll-mt-20"
+    >
       {/* Section Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
         <div>
@@ -250,7 +260,7 @@ export const ExploreSection: React.FC<ExploreSectionProps> = React.memo(({
                 }`}
                 title="Switch to TMDB latest trending recommendations"
               >
-                <span className="w-2 h-2 rounded-full bg-[#EF4444] shrink-0" />
+                <span className="mono-accent-deep-red-bg w-2 h-2 rounded-full bg-[#EF4444] shrink-0" />
                 <span>TMDB</span>
               </button>
               <button
@@ -370,123 +380,143 @@ export const ExploreSection: React.FC<ExploreSectionProps> = React.memo(({
         </div>
       </div>
 
-      {/* Genre Pills */}
-      {availableGenres.length > 0 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-3 mb-6">
-          <button
-            onClick={() => setGenreFilter('all')}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap ${
-              genreFilter === 'all'
-                ? 'bg-[var(--text-primary)] text-[var(--bg-primary)] shadow-xs'
-                : 'bg-[var(--chip-bg)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            All Genres
-          </button>
-          {availableGenres.map(genre => (
-            <button
-              key={genre}
-              onClick={() => setGenreFilter(genre === genreFilter ? 'all' : genre)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap ${
-                genreFilter === genre
-                  ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-xs'
-                  : 'bg-[var(--chip-bg)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              {genre}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Loading state skeleton */}
-      {isLoading && displayedItems.length === 0 && (
-        <div className="py-16 text-center text-[var(--text-secondary)] flex flex-col items-center gap-3">
-          <Loader2 className="w-8 h-8 animate-spin text-[var(--accent-primary)]" />
-          <p className="text-xs font-bold tracking-wider uppercase">
-            Fetching latest trending titles from {provider.toUpperCase()}...
-          </p>
-        </div>
-      )}
-
-      {/* Grid of Recommended Titles */}
-      {displayedItems.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 sm:gap-5">
-          {displayedItems.map(item => (
-            <div key={item.id} className="cv-auto">
-              <MoviePoster
-                item={item}
-                userState={resolveStateForMediaItem(item, userStates)}
-                onClick={() => onSelectMedia(item)}
-                onRemoveFromWatchlist={onRemoveFromWatchlist}
-                onMarkWatching={(id, clickedItem) => {
-                  onAddMediaToLibrary?.(clickedItem || item);
-                  onMarkWatching?.(id, clickedItem || item);
-                }}
-                onMarkWatched={(id, clickedItem) => {
-                  onAddMediaToLibrary?.(clickedItem || item);
-                  onMarkWatched?.(id, clickedItem || item);
-                }}
-                onDismissFromWatching={onDismissFromWatching}
-                onToggleWatchlist={(id, clickedItem) => {
-                  onAddMediaToLibrary?.(clickedItem || item);
-                  onToggleWatchlist?.(id, clickedItem || item);
-                }}
-                onToggleFavorite={(id, clickedItem) => {
-                  onAddMediaToLibrary?.(clickedItem || item);
-                  onToggleFavorite?.(id, clickedItem || item);
-                }}
-                onAddMediaToLibrary={onAddMediaToLibrary}
-                customLists={customLists}
-                onAddItemToList={onAddItemToList}
-                onRemoveItemFromList={onRemoveItemFromList}
-              />
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Empty State if all unadded filtered out */}
-      {!isLoading && displayedItems.length === 0 && (
-        <div className="p-8 sm:p-10 rounded-3xl bg-[var(--bg-surface-card)] border border-[var(--border-subtle)] text-center text-[var(--text-secondary)] shadow-2xs flex flex-col items-center select-none">
-          <StickerExploreCaughtUp className="w-36 h-28 sm:w-44 sm:h-36 mb-2" />
-          <p className="text-sm font-bold text-[var(--text-primary)]">
-            All {provider.toUpperCase()} titles in this category are already in your watchlist or watched section!
-          </p>
-          <p className="text-xs mt-1">
-            Try switching filter tabs above, switching to {provider === 'tmdb' ? 'OMDb' : 'TMDB'}, or click Refresh to discover more.
-          </p>
-          <div className="flex items-center justify-center gap-3 mt-4">
-            <button
-              onClick={() => {
-                setTypeFilter('all');
-                setGenreFilter('all');
-              }}
-              className="px-4 py-2 rounded-full bg-[var(--chip-bg)] text-[var(--text-primary)] text-xs font-bold hover:opacity-90 active:scale-95 transition"
-            >
-              Reset Filters
-            </button>
-            <button
-              onClick={() => handleSwitchProvider(provider === 'tmdb' ? 'omdb' : 'tmdb')}
-              className="px-4 py-2 rounded-full bg-[var(--accent-primary)] text-[var(--bg-primary)] text-xs font-bold hover:opacity-90 active:scale-95 transition"
-            >
-              Switch to {provider === 'tmdb' ? 'OMDb' : 'TMDB'}
-            </button>
+      {/* Offline State: Recommendations require an active internet connection */}
+      {isOfflineRestricted ? (
+        <div className="p-8 sm:p-12 rounded-3xl bg-[var(--bg-surface-card)] border border-[var(--border-subtle)] text-center text-[var(--text-secondary)] shadow-xs flex flex-col items-center select-none animate-fade-in">
+          <StickerOnlineOnlyRecommendations className="w-60 h-48 sm:w-72 sm:h-60 mb-3" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-card-olive)] text-[var(--text-card-olive)] text-[11px] font-extrabold uppercase tracking-wider border border-[var(--border-subtle)] mb-2.5 shadow-2xs">
+            <WifiOff className="w-3.5 h-3.5 text-[var(--accent-primary)] stroke-[2.4]" />
+            <span>Online Only Feature</span>
           </div>
+          <h3 className="text-base sm:text-xl font-extrabold text-[var(--text-primary)] tracking-tight">
+            Recommendations are only available when online
+          </h3>
+          <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-2 max-w-md leading-relaxed">
+            Offline artwork mode stores posters and backdrops exclusively for titles in your Watchlist and Custom Lists. Reconnect to the internet to browse live trending recommendations.
+          </p>
         </div>
-      )}
+      ) : (
+        <>
+          {/* Genre Pills */}
+          {availableGenres.length > 0 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-3 mb-6">
+              <button
+                onClick={() => setGenreFilter('all')}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap ${
+                  genreFilter === 'all'
+                    ? 'bg-[var(--text-primary)] text-[var(--bg-primary)] shadow-xs'
+                    : 'bg-[var(--chip-bg)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                All Genres
+              </button>
+              {availableGenres.map(genre => (
+                <button
+                  key={genre}
+                  data-selected={genreFilter === genre}
+                  onClick={() => setGenreFilter(genre === genreFilter ? 'all' : genre)}
+                  className={`genre-pill genre-pill-interactive px-3.5 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap border border-transparent ${
+                    genreFilter === genre
+                      ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-xs'
+                      : 'bg-[var(--chip-bg)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {genre}
+                </button>
+              ))}
+            </div>
+          )}
 
-      {/* Show More Button */}
-      {hasMore && (
-        <div className="mt-8 text-center">
-          <button
-            onClick={() => setVisibleCount(prev => prev + 24)}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[var(--chip-bg)] hover:opacity-90 text-[var(--text-primary)] text-xs font-bold transition border border-[var(--border-subtle)] shadow-xs active:scale-95"
-          >
-            <ChevronDown className="w-4 h-4 text-[var(--accent-primary)]" />
-            <span>Load More Recommendations ({exploreRecommendations.length - displayedItems.length} remaining)</span>
-          </button>
-        </div>
+          {/* Loading state skeleton */}
+          {isLoading && displayedItems.length === 0 && (
+            <div className="py-16 text-center text-[var(--text-secondary)] flex flex-col items-center gap-3">
+              <Loader2 className="w-8 h-8 animate-spin text-[var(--accent-primary)]" />
+              <p className="text-xs font-bold tracking-wider uppercase">
+                Fetching latest trending titles from {provider.toUpperCase()}...
+              </p>
+            </div>
+          )}
+
+          {/* Grid of Recommended Titles */}
+          {displayedItems.length > 0 && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 sm:gap-5">
+              {displayedItems.map(item => (
+                <div key={item.id} className="cv-auto">
+                  <MoviePoster
+                    item={item}
+                    userState={resolveStateForMediaItem(item, userStates)}
+                    onClick={() => onSelectMedia(item)}
+                    onRemoveFromWatchlist={onRemoveFromWatchlist}
+                    onMarkWatching={(id, clickedItem) => {
+                      onAddMediaToLibrary?.(clickedItem || item);
+                      onMarkWatching?.(id, clickedItem || item);
+                    }}
+                    onMarkWatched={(id, clickedItem) => {
+                      onAddMediaToLibrary?.(clickedItem || item);
+                      onMarkWatched?.(id, clickedItem || item);
+                    }}
+                    onDismissFromWatching={onDismissFromWatching}
+                    onToggleWatchlist={(id, clickedItem) => {
+                      onAddMediaToLibrary?.(clickedItem || item);
+                      onToggleWatchlist?.(id, clickedItem || item);
+                    }}
+                    onToggleFavorite={(id, clickedItem) => {
+                      onAddMediaToLibrary?.(clickedItem || item);
+                      onToggleFavorite?.(id, clickedItem || item);
+                    }}
+                    onAddMediaToLibrary={onAddMediaToLibrary}
+                    customLists={customLists}
+                    onAddItemToList={onAddItemToList}
+                    onRemoveItemFromList={onRemoveItemFromList}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Empty State if all unadded filtered out */}
+          {!isLoading && displayedItems.length === 0 && (
+            <div className="p-8 sm:p-10 rounded-3xl bg-[var(--bg-surface-card)] border border-[var(--border-subtle)] text-center text-[var(--text-secondary)] shadow-2xs flex flex-col items-center select-none">
+              <StickerExploreCaughtUp className="w-52 h-42 sm:w-64 sm:h-52 mb-3" />
+              <p className="text-sm font-bold text-[var(--text-primary)]">
+                All {provider.toUpperCase()} titles in this category are already in your watchlist or watched section!
+              </p>
+              <p className="text-xs mt-1">
+                Try switching filter tabs above, switching to {provider === 'tmdb' ? 'OMDb' : 'TMDB'}, or click Refresh to discover more.
+              </p>
+              <div className="flex items-center justify-center gap-3 mt-4">
+                <button
+                  onClick={() => {
+                    setTypeFilter('all');
+                    setGenreFilter('all');
+                  }}
+                  className="px-4 py-2 rounded-full bg-[var(--chip-bg)] text-[var(--text-primary)] text-xs font-bold hover:opacity-90 active:scale-95 transition"
+                >
+                  Reset Filters
+                </button>
+                <button
+                  onClick={() => handleSwitchProvider(provider === 'tmdb' ? 'omdb' : 'tmdb')}
+                  className="px-4 py-2 rounded-full bg-[var(--accent-primary)] text-[var(--bg-primary)] text-xs font-bold hover:opacity-90 active:scale-95 transition"
+                >
+                  Switch to {provider === 'tmdb' ? 'OMDb' : 'TMDB'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Show More Button */}
+          {hasMore && (
+            <div className="mt-8 text-center">
+              <button
+                onClick={() => setVisibleCount(prev => prev + 24)}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[var(--chip-bg)] hover:opacity-90 text-[var(--text-primary)] text-xs font-bold transition border border-[var(--border-subtle)] shadow-xs active:scale-95"
+              >
+                <ChevronDown className="w-4 h-4 text-[var(--accent-primary)] mono-accent-deep-red" />
+                <span>Load More Recommendations ({exploreRecommendations.length - displayedItems.length} remaining)</span>
+              </button>
+            </div>
+          )}
+        </>
       )}
     </section>
   );

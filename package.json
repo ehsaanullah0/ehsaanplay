@@ -1,7 +1,7 @@
 {
-  "name": "ehsaan-play",
+  "name": "react-example",
   "private": true,
-  "version": "2.4.4",
+  "version": "2.4.6",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",

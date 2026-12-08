@@ -19,6 +19,10 @@ export default defineConfig(() => {
       },
       dedupe: ['react', 'react-dom'],
     },
+    server: {
+      hmr: false,
+      watch: null,
+    },
   };
 });
 

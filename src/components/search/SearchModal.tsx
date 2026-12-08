@@ -2,9 +2,8 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { MediaItem, MediaType, PersonalMediaState } from '../../types/movie';
 import { searchWithFallback, SearchProviderMode, SearchDiagnosticInfo } from '../../services/metadataFallback';
 
-import { parseImdbInput } from '../../services/imdbParser';
 import { getImdbRatingPageUrl } from '../../utils/imdbUrl';
-import { Search, X, Star, Loader2, Plus, Check, Bookmark, Database, Sparkles, Layers, AlertCircle, Info, ChevronDown, ChevronUp, SlidersHorizontal, ClipboardPaste } from 'lucide-react';
+import { Search, X, Star, Loader2, Plus, Check, Bookmark, Database, AlertCircle, Info, ClipboardPaste } from 'lucide-react';
 import { SafeImage } from '../common/SafeImage';
 import { StickerEmptySearch } from '../common/ExpressiveStickers';
 import { useRegisterBackAction } from '../../contexts/BackNavigationContext';
@@ -35,7 +34,6 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   userStates = {},
   onToggleWatchlist,
   onToggleWatched,
-  onOpenImdbPreview,
 }) => {
   const [query, setQuery] = useState('');
   const [formatFilter, setFormatFilter] = useState<'all' | MediaType>('all');
@@ -48,9 +46,34 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   const [showDiagnosticPanel, setShowDiagnosticPanel] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [pasteStatus, setPasteStatus] = useState<'idle' | 'pasted' | 'empty' | 'denied'>('idle');
+  const [recentHistoryItems, setRecentHistoryItems] = useState<MediaItem[]>(() => {
+    try {
+      const saved = localStorage.getItem('ehsaan_search_history_items_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed.slice(0, 12);
+      }
+    } catch {
+      // Ignore storage read error
+    }
+    return [];
+  });
   const pasteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const searchCounterRef = useRef<number>(0);
+
+  const recordRecentSearchItem = (selectedItem: MediaItem) => {
+    setRecentHistoryItems(prev => {
+      const filtered = prev.filter(i => i.id !== selectedItem.id && i.title !== selectedItem.title);
+      const next = [selectedItem, ...filtered].slice(0, 12);
+      try {
+        localStorage.setItem('ehsaan_search_history_items_v1', JSON.stringify(next));
+      } catch {
+        // Ignore quota error
+      }
+      return next;
+    });
+  };
 
   useRegisterBackAction(isOpen, onClose, 30);
 
@@ -91,9 +114,6 @@ export const SearchModal: React.FC<SearchModalProps> = ({
       schedulePasteStatusReset(2800);
     }
   };
-
-  // Auto-detect IMDb link or ID in search input
-  const detectedImdb = useMemo(() => parseImdbInput(query), [query]);
 
   // Focus input on open
   useEffect(() => {
@@ -255,7 +275,18 @@ export const SearchModal: React.FC<SearchModalProps> = ({
 
   // Combined, clean results
   const searchResults = useMemo(() => {
-    if (!query.trim()) return localMediaItems.slice(0, 8); // Initial Suggestions
+    if (!query.trim()) {
+      const combinedInitial: MediaItem[] = [];
+      const seenInitial = new Set<string>();
+      for (const item of [...recentHistoryItems, ...localMediaItems]) {
+        if (!item || seenInitial.has(item.id)) continue;
+        if (formatFilter !== 'all' && item.type !== formatFilter) continue;
+        seenInitial.add(item.id);
+        combinedInitial.push(item);
+        if (combinedInitial.length >= 12) break;
+      }
+      return combinedInitial;
+    }
 
     const cleanQ = query.trim();
     const qNorm = normalizeLetters(cleanQ);
@@ -306,17 +337,20 @@ export const SearchModal: React.FC<SearchModalProps> = ({
       }
       return (b.voteCount || 0) - (a.voteCount || 0);
     });
-  }, [query, localMediaItems, remoteResults, formatFilter]);
+  }, [query, localMediaItems, remoteResults, formatFilter, recentHistoryItems]);
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-6 pt-10 sm:pt-20 animate-backdrop-fade">
-      <div className="fixed inset-0" onClick={onClose} />
-
-      <div className="relative w-full max-w-2xl bg-[var(--modal-bg)] rounded-3xl shadow-2xl border border-[var(--border-subtle)] text-[var(--text-primary)] z-10 overflow-hidden flex flex-col max-h-[85vh] animate-window-open">
-        {/* Clean, Balanced Search Input Bar */}
-        <div className="px-3.5 py-3 sm:px-5 sm:py-4 border-b border-[var(--border-subtle)] flex items-center gap-2 sm:gap-2.5 bg-[var(--modal-bg)]">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Search movies and series"
+      className="fixed inset-0 z-50 w-full h-[100dvh] flex flex-col bg-[var(--modal-bg)] text-[var(--text-primary)] overflow-hidden animate-window-open"
+    >
+      {/* Clean, Balanced Edge-to-Edge Search Input Bar */}
+      <div className="w-full shrink-0 border-b border-[var(--border-subtle)] bg-[var(--modal-bg)] pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 px-3.5 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto w-full flex items-center gap-2 sm:gap-2.5">
           {isSearching ? (
             <Loader2 className="w-5 h-5 text-[var(--accent-primary)] stroke-[2.5] animate-spin shrink-0" />
           ) : (
@@ -376,23 +410,6 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               </span>
             </button>
 
-            {/* Options / Filters Toggle Button */}
-            <button
-              type="button"
-              onClick={() => setIsMoreOpen(!isMoreOpen)}
-              className={`h-8 px-2.5 sm:px-3 sm:py-1.5 sm:min-h-[36px] rounded-full text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition shrink-0 cursor-pointer border ${
-                isMoreOpen
-                  ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] border-[var(--accent-primary)] shadow-xs'
-                  : 'bg-[var(--chip-bg)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-[var(--border-subtle)]'
-              }`}
-              title={isMoreOpen ? 'Hide filter options' : 'Show filter options'}
-              aria-label={isMoreOpen ? 'Hide filter options' : 'Show filter options'}
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Options</span>
-              <ChevronDown className={`w-3 h-3 sm:w-3.5 sm:h-3.5 transition-transform duration-200 ${isMoreOpen ? 'rotate-180' : ''}`} />
-            </button>
-
             {/* Filled Red Cross Close Button */}
             <button
               type="button"
@@ -405,10 +422,12 @@ export const SearchModal: React.FC<SearchModalProps> = ({
             </button>
           </div>
         </div>
+      </div>
 
-        {/* Subtle Clipboard Feedback Bar when browser blocks clipboard read or clipboard is empty */}
-        {(pasteStatus === 'denied' || pasteStatus === 'empty') && (
-          <div className="px-4 sm:px-5 py-2 bg-[var(--bg-surface-elevated)] border-b border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)] flex items-center gap-2 animate-slide-down">
+      {/* Subtle Clipboard Feedback Bar when browser blocks clipboard read or clipboard is empty */}
+      {(pasteStatus === 'denied' || pasteStatus === 'empty') && (
+        <div className="w-full shrink-0 px-3.5 sm:px-6 lg:px-8 py-2 bg-[var(--bg-surface-elevated)] border-b border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)] animate-slide-down">
+          <div className="max-w-6xl mx-auto w-full flex items-center gap-2">
             <Info className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
             <span>
               {pasteStatus === 'denied'
@@ -416,114 +435,16 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                 : 'Your clipboard is currently empty.'}
             </span>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Collapsible Options Drawer */}
-        {isMoreOpen && (
-          <div className="p-3.5 sm:p-4 bg-[var(--bg-surface-elevated)] border-b border-[var(--border-subtle)] space-y-3 animate-slide-down text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              {/* Type Format Filters */}
-              <div className="flex items-center gap-1.5">
-                <span className="text-[11px] font-bold text-[var(--text-secondary)] mr-1">Type:</span>
-                <button
-                  type="button"
-                  onClick={() => setFormatFilter('all')}
-                  className={`px-3 py-1 rounded-full font-bold transition text-xs cursor-pointer ${
-                    formatFilter === 'all'
-                      ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-xs'
-                      : 'bg-[var(--bg-surface-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  All
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFormatFilter('movie')}
-                  className={`px-3 py-1 rounded-full font-bold transition text-xs cursor-pointer ${
-                    formatFilter === 'movie'
-                      ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-xs'
-                      : 'bg-[var(--bg-surface-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  Movies
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFormatFilter('tv')}
-                  className={`px-3 py-1 rounded-full font-bold transition text-xs cursor-pointer ${
-                    formatFilter === 'tv'
-                      ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-xs'
-                      : 'bg-[var(--bg-surface-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  Series
-                </button>
-              </div>
-
-              {/* API Provider Selection */}
-              <div className="flex items-center gap-1.5">
-                <span className="text-[11px] font-bold text-[var(--text-secondary)] mr-1">Provider:</span>
-                <button
-                  type="button"
-                  onClick={() => setProviderMode('auto')}
-                  className={`px-3 py-1 rounded-full font-bold text-xs flex items-center gap-1.5 transition cursor-pointer ${
-                    providerMode === 'auto'
-                      ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-xs'
-                      : 'bg-[var(--bg-surface-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  <span className={`w-2 h-2 rounded-full ${providerMode === 'auto' ? 'bg-[var(--bg-primary)]' : 'bg-indigo-500'}`} />
-                  Auto
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setProviderMode('tmdb')}
-                  className={`px-3 py-1 rounded-full font-bold text-xs flex items-center gap-1.5 transition cursor-pointer ${
-                    providerMode === 'tmdb'
-                      ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-xs'
-                      : 'bg-[var(--bg-surface-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  <span className={`w-2.5 h-2.5 rounded-full ${providerMode === 'tmdb' ? 'bg-red-400' : 'bg-red-800'}`} />
-                  TMDB
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setProviderMode('omdb')}
-                  className={`px-3 py-1 rounded-full font-bold text-xs flex items-center gap-1.5 transition cursor-pointer ${
-                    providerMode === 'omdb'
-                      ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-xs'
-                      : 'bg-[var(--bg-surface-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  <span className={`w-2.5 h-2.5 rounded-full ${providerMode === 'omdb' ? 'bg-blue-300' : 'bg-blue-800'}`} />
-                  OMDb
-                </button>
-              </div>
-
-              {/* IMDb Link Import Modal Action */}
-              {onOpenImdbPreview && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenImdbPreview(query);
-                  }}
-                  className="px-2.5 py-1 rounded-full bg-[#F5C518] hover:bg-[#e4b712] text-black font-black text-xs flex items-center gap-1 transition shrink-0 shadow-2xs cursor-pointer"
-                >
-                  <span>IMDb Import</span>
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Clean Status Sub-bar: Result Counter & Diagnostics Toggle */}
-        <div className="px-4 sm:px-5 py-2 bg-[var(--bg-surface-elevated)] border-b border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--text-secondary)]">
-          <div className="flex items-center gap-2 font-bold tabular-nums">
+      {/* Compact Featured / Status Sub-bar Strip with Text-Only Options Toggle */}
+      <div className="w-full shrink-0 px-3.5 sm:px-6 lg:px-8 py-1.5 bg-[var(--bg-surface-elevated)] border-b border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
+        <div className="max-w-6xl mx-auto w-full flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 font-bold tabular-nums min-w-0 truncate">
             {isSearching ? (
               <span className="flex items-center gap-1.5 text-[var(--accent-primary)] animate-pulse">
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                 Searching {providerMode === 'tmdb' ? 'TMDB' : providerMode === 'omdb' ? 'OMDb' : 'catalog'}...
               </span>
             ) : searchError ? (
@@ -532,7 +453,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                 onClick={() => setShowDiagnosticPanel(!showDiagnosticPanel)}
                 className="flex items-center gap-1 text-rose-500 hover:underline cursor-pointer"
               >
-                <AlertCircle className="w-3.5 h-3.5" />
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>Request issue - view details</span>
               </button>
             ) : searchSource === 'tmdb' ? (
@@ -549,12 +470,12 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               </span>
             ) : searchSource === 'cache' ? (
               <span className="flex items-center gap-1.5">
-                <Database className="w-3.5 h-3.5 text-blue-400" />
+                <Database className="w-3.5 h-3.5 text-blue-400 shrink-0" />
                 <span>Offline Cache · {searchResults.length} {searchResults.length === 1 ? 'result' : 'results'}</span>
               </span>
             ) : (
               <span className="flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)] shrink-0" />
                 <span>
                   {query.trim()
                     ? 'No matches found'
@@ -564,21 +485,125 @@ export const SearchModal: React.FC<SearchModalProps> = ({
             )}
           </div>
 
-          {searchDiagnostic && (
+          <div className="flex items-center gap-3 shrink-0">
+            {searchDiagnostic && (
+              <button
+                type="button"
+                onClick={() => setShowDiagnosticPanel(!showDiagnosticPanel)}
+                className="text-[11px] font-bold leading-none text-[var(--accent-primary)] hover:underline flex items-center gap-1 select-none cursor-pointer"
+              >
+                <Info className="w-3 h-3" />
+                <span>{showDiagnosticPanel ? 'Hide Logs' : 'Diagnostics'}</span>
+              </button>
+            )}
+
             <button
               type="button"
-              onClick={() => setShowDiagnosticPanel(!showDiagnosticPanel)}
-              className="text-[11px] font-bold text-[var(--accent-primary)] hover:underline flex items-center gap-1 select-none cursor-pointer"
+              onClick={() => setIsMoreOpen(!isMoreOpen)}
+              aria-expanded={isMoreOpen}
+              title={isMoreOpen ? 'Hide filter options' : 'Show filter options'}
+              className={`text-[11px] font-bold leading-none select-none cursor-pointer transition-colors ${
+                isMoreOpen
+                  ? 'text-[var(--accent-primary)] underline underline-offset-4'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
             >
-              <Info className="w-3 h-3" />
-              <span>{showDiagnosticPanel ? 'Hide Logs' : 'Diagnostics'}</span>
+              Options
             </button>
-          )}
+          </div>
         </div>
+      </div>
 
-        {/* Diagnostic Panel Dropdown */}
-        {showDiagnosticPanel && searchDiagnostic && (
-          <div className="p-3.5 bg-black/85 text-zinc-200 border-b border-zinc-700 text-xs space-y-2 animate-slide-down font-mono">
+      {/* Collapsible Options Drawer */}
+      {isMoreOpen && (
+        <div className="w-full shrink-0 px-3.5 sm:px-6 lg:px-8 py-3 bg-[var(--bg-surface-elevated)] border-b border-[var(--border-subtle)] animate-slide-down text-xs">
+          <div className="max-w-6xl mx-auto w-full flex flex-wrap items-center justify-between gap-3">
+            {/* Type Format Filters */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-bold text-[var(--text-secondary)] mr-1">Type:</span>
+              <button
+                type="button"
+                onClick={() => setFormatFilter('all')}
+                className={`px-3 py-1 rounded-full font-bold transition text-xs cursor-pointer ${
+                  formatFilter === 'all'
+                    ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-xs'
+                    : 'bg-[var(--bg-surface-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                All
+              </button>
+              <button
+                type="button"
+                onClick={() => setFormatFilter('movie')}
+                className={`px-3 py-1 rounded-full font-bold transition text-xs cursor-pointer ${
+                  formatFilter === 'movie'
+                    ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-xs'
+                    : 'bg-[var(--bg-surface-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                Movies
+              </button>
+              <button
+                type="button"
+                onClick={() => setFormatFilter('tv')}
+                className={`px-3 py-1 rounded-full font-bold transition text-xs cursor-pointer ${
+                  formatFilter === 'tv'
+                    ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-xs'
+                    : 'bg-[var(--bg-surface-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                Series
+              </button>
+            </div>
+
+            {/* API Provider Selection */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-bold text-[var(--text-secondary)] mr-1">Provider:</span>
+              <button
+                type="button"
+                onClick={() => setProviderMode('auto')}
+                className={`px-3 py-1 rounded-full font-bold text-xs flex items-center gap-1.5 transition cursor-pointer ${
+                  providerMode === 'auto'
+                    ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-xs'
+                    : 'bg-[var(--bg-surface-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <span className={`w-2 h-2 rounded-full ${providerMode === 'auto' ? 'bg-[var(--bg-primary)]' : 'bg-indigo-500'}`} />
+                Auto
+              </button>
+              <button
+                type="button"
+                onClick={() => setProviderMode('tmdb')}
+                className={`px-3 py-1 rounded-full font-bold text-xs flex items-center gap-1.5 transition cursor-pointer ${
+                  providerMode === 'tmdb'
+                    ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-xs'
+                    : 'bg-[var(--bg-surface-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <span className={`w-2.5 h-2.5 rounded-full ${providerMode === 'tmdb' ? 'bg-red-400' : 'bg-red-800'}`} />
+                TMDB
+              </button>
+              <button
+                type="button"
+                onClick={() => setProviderMode('omdb')}
+                className={`px-3 py-1 rounded-full font-bold text-xs flex items-center gap-1.5 transition cursor-pointer ${
+                  providerMode === 'omdb'
+                    ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-xs'
+                    : 'bg-[var(--bg-surface-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <span className={`w-2.5 h-2.5 rounded-full ${providerMode === 'omdb' ? 'bg-blue-300' : 'bg-blue-800'}`} />
+                OMDb
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Diagnostic Panel Dropdown */}
+      {showDiagnosticPanel && searchDiagnostic && (
+        <div className="w-full shrink-0 px-3.5 sm:px-6 lg:px-8 py-3.5 bg-black/85 text-zinc-200 border-b border-zinc-700 text-xs animate-slide-down font-mono">
+          <div className="max-w-6xl mx-auto w-full space-y-2">
             <div className="flex items-center justify-between font-bold text-zinc-100">
               <span className="flex items-center gap-1.5">
                 <Info className="w-3.5 h-3.5 text-indigo-400" />
@@ -624,10 +649,12 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               </div>
             )}
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Results List */}
-        <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-2.5">
+      {/* Results List (2-Column Grid Style to Reduce Both-Side Empty Space) */}
+      <div className="flex-1 min-h-0 overflow-y-auto px-3.5 sm:px-6 lg:px-8 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="max-w-6xl mx-auto w-full space-y-2.5">
           {/* Explicit Error State Banner */}
           {!isSearching && searchError && (
             <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs space-y-2 mb-2 animate-fade-in shadow-xs">
@@ -653,41 +680,62 @@ export const SearchModal: React.FC<SearchModalProps> = ({
           )}
 
           {!query.trim() && (
-            <div className="text-[11px] font-extrabold uppercase tracking-widest text-[var(--text-secondary)] px-1 mb-1">
-              Featured in Library
+            <div className="flex items-center justify-between px-1 mb-1">
+              <span className="text-[11px] font-extrabold uppercase tracking-widest text-[var(--text-secondary)]">
+                {recentHistoryItems.length > 0 ? 'Recent History & Featured' : 'Featured in Library'}
+              </span>
+              {recentHistoryItems.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRecentHistoryItems([]);
+                    try {
+                      localStorage.removeItem('ehsaan_search_history_items_v1');
+                    } catch {
+                      // Ignore error
+                    }
+                  }}
+                  className="text-[11px] font-bold text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
+                >
+                  Clear History
+                </button>
+              )}
             </div>
           )}
 
-          {searchResults.map(item => {
-            const state = resolveStateForMediaItem(item, userStates);
-            const inWatchlist = Boolean(state?.inWatchlist);
-            const isWatched = Boolean(state?.isWatched);
-            const isWatching = !isWatched && (state?.progressPercent || 0) > 0;
-            const hasDistinctOriginalTitle = Boolean(
-              item.originalTitle &&
-                item.originalTitle.trim().length > 0 &&
-                item.originalTitle.trim().toLowerCase() !== item.title.trim().toLowerCase()
-            );
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3.5">
+            {searchResults.map(item => {
+              const state = resolveStateForMediaItem(item, userStates);
+              const inWatchlist = Boolean(state?.inWatchlist);
+              const isWatched = Boolean(state?.isWatched);
+              const isWatching = !isWatched && (state?.progressPercent || 0) > 0;
+              const hasDistinctOriginalTitle = Boolean(
+                item.originalTitle &&
+                  item.originalTitle.trim().length > 0 &&
+                  item.originalTitle.trim().toLowerCase() !== item.title.trim().toLowerCase()
+              );
 
-            return (
-              <div
-                key={item.id}
-                onClick={() => {
-                  onAddMediaToLibrary(item);
-                  onSelectMedia(item);
-                  onClose();
-                }}
-                role="button"
-                tabIndex={0}
-                onKeyDown={e => {
-                  if (e.key === 'Enter') {
+              return (
+                <div
+                  key={item.id}
+                  onClick={() => {
+                    recordRecentSearchItem(item);
                     onAddMediaToLibrary(item);
                     onSelectMedia(item);
                     onClose();
-                  }
-                }}
-                className="flex items-center justify-between gap-2.5 sm:gap-3.5 p-2.5 sm:p-3 rounded-2xl bg-[var(--bg-surface-card)] hover:bg-[var(--bg-surface-elevated)]/65 transition cursor-pointer text-left focus:outline-none border border-[var(--border-subtle)] shadow-2xs group"
-              >
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') {
+                      recordRecentSearchItem(item);
+                      onAddMediaToLibrary(item);
+                      onSelectMedia(item);
+                      onClose();
+                    }
+                  }}
+                  className="min-w-0 flex items-center justify-between gap-2.5 sm:gap-3.5 p-2.5 sm:p-3 rounded-2xl bg-[var(--bg-surface-card)] hover:bg-[var(--bg-surface-elevated)]/65 transition cursor-pointer text-left focus:outline-none border border-[var(--border-subtle)] shadow-2xs group"
+                >
                 {/* Left + Center Content Column */}
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   {/* Poster Thumbnail */}
@@ -760,7 +808,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                     {/* Row 3: Provider Dot + Up to 2 Genre Pills on a single clean row */}
                     <div className="flex items-center gap-1.5 min-w-0 overflow-hidden mt-0.5">
                       {item.metadataSource === 'tmdb' || item.tmdbId ? (
-                        <span className="w-2 h-2 rounded-full bg-red-800 inline-block shrink-0" title="TMDB Source" />
+                        <span className="mono-accent-deep-red-bg w-2 h-2 rounded-full bg-red-800 inline-block shrink-0" title="TMDB Source" />
                       ) : item.metadataSource === 'omdb' || item.imdbId ? (
                         <span className="w-2 h-2 rounded-full bg-blue-800 inline-block shrink-0" title="OMDb Source" />
                       ) : null}
@@ -768,7 +816,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                         item.genres.slice(0, 2).map(g => (
                           <span
                             key={g}
-                            className="px-2 py-0.5 rounded-full bg-[var(--chip-bg)] text-[var(--chip-text)] text-[10px] font-bold truncate max-w-[105px] sm:max-w-[140px] shrink-0"
+                            className="genre-pill px-2 py-0.5 rounded-full bg-[var(--chip-bg)] text-[var(--chip-text)] text-[10px] font-bold truncate max-w-[105px] sm:max-w-[140px] shrink-0"
                           >
                             {g}
                           </span>
@@ -824,13 +872,14 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                     <Check className="w-4 h-4 stroke-[2.5]" />
                   </button>
                 </div>
-              </div>
-            );
-          })}
+                </div>
+              );
+            })}
+          </div>
 
           {!isSearching && searchResults.length === 0 && (
             <div className="flex flex-col items-center text-center py-10 px-4 select-none animate-fade-in">
-              <StickerEmptySearch className="w-36 h-28 sm:w-44 sm:h-36 mb-2" />
+              <StickerEmptySearch className="w-52 h-42 sm:w-64 sm:h-52 mb-3" />
               <p className="text-sm font-bold text-[var(--text-primary)]">
                 No matching movies or series found.
               </p>

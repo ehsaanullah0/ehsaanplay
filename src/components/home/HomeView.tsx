@@ -289,7 +289,7 @@ export const HomeView: React.FC<HomeViewProps> = React.memo(({
               title="Customize & Rearrange Home Page"
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[var(--chip-bg)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)] text-xs font-bold transition active:scale-95 cursor-pointer shadow-2xs"
             >
-              <Pencil className="w-3.5 h-3.5" />
+              <Pencil className="w-3.5 h-3.5 mono-accent-deep-red" />
               <span>Edit Home</span>
             </button>
           </div>
@@ -298,7 +298,7 @@ export const HomeView: React.FC<HomeViewProps> = React.memo(({
         {/* Empty Home Fallback if user hid every Home section */}
         {visibleSectionCount === 0 && onUpdateHomeSections && (
           <div className="mb-10 py-10 px-6 rounded-3xl bg-[var(--bg-surface-card)] border border-[var(--border-subtle)] text-center flex flex-col items-center gap-3 select-none">
-            <StickerHomeAllHidden className="w-40 h-32 sm:w-44 sm:h-36" />
+            <StickerHomeAllHidden className="w-52 h-42 sm:w-64 sm:h-52" />
             <h2 className="text-lg font-extrabold text-[var(--text-primary)]">
               All Home sections are hidden
             </h2>
@@ -379,6 +379,8 @@ export const HomeView: React.FC<HomeViewProps> = React.memo(({
                 customLists={customLists}
                 onAddItemToList={onAddItemToList}
                 onRemoveItemFromList={onRemoveItemFromList}
+                isOnlineOnlyRail={true}
+                imageStorageMode={settings?.imageStorageMode}
               />
             );
           }
@@ -403,6 +405,8 @@ export const HomeView: React.FC<HomeViewProps> = React.memo(({
                 customLists={customLists}
                 onAddItemToList={onAddItemToList}
                 onRemoveItemFromList={onRemoveItemFromList}
+                isOnlineOnlyRail={true}
+                imageStorageMode={settings?.imageStorageMode}
               />
             );
           }
@@ -482,6 +486,7 @@ export const HomeView: React.FC<HomeViewProps> = React.memo(({
                 omdbApiKey={settings?.omdbApiKey}
                 tmdbApiKey={settings?.tmdbApiKey}
                 recommendationProvider={settings?.recommendationProvider}
+                imageStorageMode={settings?.imageStorageMode}
                 onUpdateSettings={onUpdateSettings}
               />
             );

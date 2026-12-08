@@ -146,12 +146,83 @@ export const Header: React.FC<HeaderProps> = ({
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        {/* Zone 1: Single Brand Wordmark */}
+        {/* Zone 1: Brand Wordmark with Solid Chunky Bubble "PLAY" & Splash Rays */}
         <button
+          type="button"
           onClick={() => onSelectTab('home')}
-          className="text-left font-black tracking-tight text-xl sm:text-2xl text-[var(--text-primary)] hover:opacity-80 transition-colors focus:outline-none"
+          className="group relative inline-flex items-center gap-1.5 sm:gap-2 text-left focus:outline-none select-none cursor-pointer"
+          aria-label="EHSAAN PLAY Home"
         >
-          EHSAAN <span className="text-[var(--accent-primary)] font-semibold">PLAY</span>
+          <span className="font-black tracking-tight text-xl sm:text-2xl text-[var(--text-primary)] transition-opacity group-hover:opacity-85 leading-none">
+            EHSAAN
+          </span>
+
+          {/* Solid Chunky Rounded Bubble "PLAY" Wordmark with 3 Top-Right Splash Rays */}
+          <span className="relative inline-flex items-center -mt-1.5 sm:-mt-2 transition-transform duration-200 group-hover:scale-105">
+            <svg
+              viewBox="0 0 188 60"
+              className="h-8 sm:h-9 w-auto overflow-visible"
+              aria-hidden="true"
+            >
+              {/* Chunky Solid Rounded Bubble Letters: P L A Y */}
+              <g
+                fill="none"
+                stroke="var(--accent-primary)"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                opacity="0.92"
+              >
+                {/* Letter P: Plump rounded vertical stem + fat rounded bowl with small teardrop counter */}
+                <path
+                  d="M 16 49 C 15.5 37, 16.5 24, 17 15"
+                  strokeWidth="13"
+                />
+                <path
+                  d="M 17 15 C 32 13, 45 17, 45 26.5 C 45 35.5, 32 39, 17 37"
+                  strokeWidth="12.5"
+                />
+
+                {/* Letter L: Thick rounded vertical stroke curving smoothly into upturned base */}
+                <path
+                  d="M 61 16 C 59 27, 58 38, 60 45 C 61.5 49, 71 49, 81 46"
+                  strokeWidth="13"
+                />
+
+                {/* Letter A: Plump rounded triangle arch + crossbar leaving a small triangular counter */}
+                <path
+                  d="M 94 48 C 97 35, 102 16, 108 16 C 114 16, 119 35, 123 48"
+                  strokeWidth="12.5"
+                />
+                <path
+                  d="M 99 38 L 118 38"
+                  strokeWidth="10.5"
+                />
+
+                {/* Letter Y: Thick rounded V-arms meeting a curved lower stem */}
+                <path
+                  d="M 136 18 C 140 25, 145 31, 149 34"
+                  strokeWidth="12.5"
+                />
+                <path
+                  d="M 164 18 C 159 26, 152 33, 149 35 C 146 40, 144 45, 143 49"
+                  strokeWidth="12.5"
+                />
+              </g>
+
+              {/* Three Rounded Splash Rays at Top-Right of Y */}
+              <g
+                fill="none"
+                stroke="var(--accent-primary)"
+                strokeWidth="5.4"
+                strokeLinecap="round"
+              >
+                <path d="M 167 10.5 L 170.5 2" opacity="0.68" />
+                <path d="M 173 15 L 182 9" opacity="0.58" />
+                <path d="M 175 20.5 L 185.5 19" opacity="0.50" />
+              </g>
+            </svg>
+            <span className="sr-only">PLAY</span>
+          </span>
         </button>
 
         {/* Zone 2: Desktop Navigation Links */}
@@ -166,7 +237,7 @@ export const Header: React.FC<HeaderProps> = ({
           >
             Home
             {activeTab === 'home' && (
-              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--accent-primary)] rounded-full" />
+              <span className="mono-accent-deep-red-bg absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--accent-primary)] rounded-full" />
             )}
           </button>
           <button
@@ -179,7 +250,7 @@ export const Header: React.FC<HeaderProps> = ({
           >
             Watchlist
             {activeTab === 'watchlist' && (
-              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--accent-primary)] rounded-full" />
+              <span className="mono-accent-deep-red-bg absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--accent-primary)] rounded-full" />
             )}
           </button>
           <button
@@ -192,7 +263,7 @@ export const Header: React.FC<HeaderProps> = ({
           >
             Lists
             {activeTab === 'lists' && (
-              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--accent-primary)] rounded-full" />
+              <span className="mono-accent-deep-red-bg absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--accent-primary)] rounded-full" />
             )}
           </button>
           <button
@@ -205,7 +276,7 @@ export const Header: React.FC<HeaderProps> = ({
           >
             Settings
             {activeTab === 'settings' && (
-              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--accent-primary)] rounded-full" />
+              <span className="mono-accent-deep-red-bg absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--accent-primary)] rounded-full" />
             )}
           </button>
         </nav>

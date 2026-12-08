@@ -6,11 +6,12 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { ActiveTab, MediaItem, DEFAULT_KEYBOARD_SHORTCUTS, DEFAULT_APP_TWEAKS, GenreMixBottomBarAction, CustomList, HomeSectionsConfig } from './types/movie';
 import { useMediaLibrary } from './hooks/useMediaLibrary';
-import { loadCustomLists, saveCustomLists } from './services/storage';
+import { loadCustomLists, saveCustomLists, DEFAULT_HOME_SECTIONS } from './services/storage';
 import { Header } from './components/layout/Header';
 import { BottomNavigation } from './components/layout/BottomNavigation';
 import { FloatingBackButton } from './components/layout/FloatingBackButton';
 import { OfflineToast } from './components/layout/OfflineToast';
+import { OfflineScreen } from './components/layout/OfflineScreen';
 import { HomeView } from './components/home/HomeView';
 import { WatchlistView } from './components/watchlist/WatchlistView';
 import { ListsView } from './components/lists/ListsView';
@@ -24,16 +25,25 @@ import { StarterBundleModal, STARTER_BUNDLE_SEEN_KEY } from './components/onboar
 import { LicenseModal } from './components/common/LicenseModal';
 import { UpdateNotification } from './components/layout/UpdateNotification';
 import { SwapNavModal } from './components/common/SwapNavModal';
-import { usePWAUpdate } from './hooks/usePWAInstall';
+import { usePWAUpdate, useOnlineStatus } from './hooks/usePWAInstall';
 import { useBackNavigation } from './contexts/BackNavigationContext';
 import { deviceTransferService, IncomingTransferEvent } from './services/deviceTransfer';
 import { applyRecentChanges } from './services/recentChanges';
 import { triggerBackgroundSync } from './services/supabase/syncService';
 import { resolveStateForMediaItem } from './utils/mediaDedup';
+import { getOfflineLibraryEligibleItems, preCacheLibraryImages } from './services/imageStorage';
+import { CURATED_OMDB_RECOMMENDATIONS } from './data/curatedCatalog';
+import {
+  DailySwipeDeckModal,
+  DailySwipePromptCard,
+  DAILY_SWIPE_PROMPT_DATE_KEY,
+  getTodayLocalDateKey,
+} from './components/home/DailySwipeDeckModal';
 import { Wifi, Check } from 'lucide-react';
 
 export default function App() {
   const { hasUpdate, isUpdating, applyUpdate, dismissUpdate } = usePWAUpdate();
+  const isOnline = useOnlineStatus();
   const {
     isInitialized,
     mediaItems,
@@ -134,6 +144,8 @@ export default function App() {
   });
   const [isStarterBundleOpen, setIsStarterBundleOpen] = useState<boolean>(false);
   const [isLicenseModalOpen, setIsLicenseModalOpen] = useState<boolean>(false);
+  const [isDailySwipeOpen, setIsDailySwipeOpen] = useState<boolean>(false);
+  const [isDailySwipePromptVisible, setIsDailySwipePromptVisible] = useState<boolean>(false);
 
   // Show Starter Bundle popup once after entering the Home page for the first time (strictly separate from Start Guide)
   useEffect(() => {
@@ -148,6 +160,43 @@ export default function App() {
     }, 450);
     return () => clearTimeout(timer);
   }, [isInitialized, isOnboardingOpen, activeTab]);
+
+  // Show the bottom-right Daily Recommended Card Swipe prompt strictly once per day at startup
+  useEffect(() => {
+    if (!isInitialized || isOnboardingOpen || isStarterBundleOpen) return;
+    if (settings.tweaks?.enableDailySwipePrompt === false) return;
+    try {
+      // Wait until starter bundle has been seen before showing daily prompt
+      if (localStorage.getItem(STARTER_BUNDLE_SEEN_KEY) !== 'true') return;
+      const todayKey = getTodayLocalDateKey();
+      const lastShownDate = localStorage.getItem(DAILY_SWIPE_PROMPT_DATE_KEY);
+      if (lastShownDate === todayKey) return;
+
+      const timer = setTimeout(() => {
+        try {
+          localStorage.setItem(DAILY_SWIPE_PROMPT_DATE_KEY, todayKey);
+        } catch {
+          // ignore storage errors
+        }
+        setIsDailySwipePromptVisible(true);
+      }, 750);
+      return () => clearTimeout(timer);
+    } catch {
+      return;
+    }
+  }, [isInitialized, isOnboardingOpen, isStarterBundleOpen, settings.tweaks?.enableDailySwipePrompt]);
+
+  // Automatically keep Watchlist & Custom Lists artwork cached (and non-library images pruned) when Offline Local Artwork mode is active
+  useEffect(() => {
+    if (!isInitialized || !isOnline || settings.imageStorageMode !== 'offline') return;
+    const timer = setTimeout(() => {
+      const eligible = getOfflineLibraryEligibleItems(mediaItems, userStates, customLists);
+      if (eligible.length > 0) {
+        preCacheLibraryImages(eligible).catch(() => {});
+      }
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [isInitialized, isOnline, settings.imageStorageMode, mediaItems, userStates, customLists]);
 
   useEffect(() => {
     // Listen for incoming Wi-Fi transfers across all screens persistently
@@ -269,6 +318,57 @@ export default function App() {
     isStarterBundleOpenRef.current = isStarterBundleOpen;
   }, [isStarterBundleOpen]);
 
+  // Switch primary tabs instantly (cached mount + per-tab scroll preservation)
+  const handleSelectTab = useCallback((tab: ActiveTab, options?: { scrollToTop?: boolean; skipHistory?: boolean }) => {
+    const prevTab = activeTabRef.current;
+
+    if (prevTab === tab) {
+      if (tab === 'lists') {
+        setListsResetSignal(s => s + 1);
+      } else if (tab === 'settings') {
+        setSettingsTopic(null);
+      }
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
+
+    if (!options?.skipHistory) {
+      const history = tabHistoryRef.current;
+      if (history[history.length - 1] !== prevTab) {
+        history.push(prevTab);
+        if (history.length > 20) history.shift();
+      }
+    }
+
+    if (typeof window !== 'undefined') {
+      tabScrollYRef.current[prevTab] = window.scrollY;
+    }
+
+    if (tab === 'settings') {
+      setSettingsTopic(null);
+    }
+    if (tab === 'watchlist') {
+      triggerBackgroundSync();
+    }
+
+    setVisitedTabs(prev => {
+      if (prev.has(tab)) return prev;
+      const next = new Set(prev);
+      next.add(tab);
+      return next;
+    });
+    setActiveTab(tab);
+
+    if (typeof window !== 'undefined') {
+      const targetY = options?.scrollToTop ? 0 : (tabScrollYRef.current[tab] || 0);
+      requestAnimationFrame(() => {
+        window.scrollTo(0, targetY);
+      });
+    }
+  }, []);
+
   // Universal & Custom Keyboard Shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -296,14 +396,14 @@ export default function App() {
         if (isLicenseModalOpenRef.current) setIsLicenseModalOpen(false);
         else if (isSwapNavConfirmOpenRef.current) setIsSwapNavConfirmOpen(false);
         else if (isOnboardingOpenRef.current) setIsOnboardingOpen(false);
+        else if (triggerTopBackAction()) return;
+        else if (isImdbPreviewOpenRef.current) setIsImdbPreviewOpen(false);
         else if (selectedMediaRef.current) {
           if (moviePreviewBackHandlerRef.current && moviePreviewBackHandlerRef.current()) {
             return;
           }
           setSelectedMedia(null);
         }
-        else if (triggerTopBackAction()) return;
-        else if (isImdbPreviewOpenRef.current) setIsImdbPreviewOpen(false);
         else if (isSearchOpenRef.current) setIsSearchOpen(false);
         else if (randomModalItemRef.current) setRandomModalItem(null);
         else if (activeTabRef.current === 'settings' && settingsTopicRef.current === 'resume-database') {
@@ -311,7 +411,7 @@ export default function App() {
         }
         else if (activeTabRef.current === 'settings' && settingsTopicRef.current !== null) setSettingsTopic(null);
         else if (activeTabRef.current === 'lists' && listsBackHandlerRef.current && listsBackHandlerRef.current()) return;
-        else if (activeTabRef.current !== 'home') setActiveTab('home');
+        else if (activeTabRef.current !== 'home') handleSelectTab('home', { skipHistory: true });
         return;
       }
 
@@ -328,28 +428,28 @@ export default function App() {
       // 3. Go to Home Page
       if (pKey === normalize(shortcuts.goHome)) {
         e.preventDefault();
-        setActiveTab('home');
+        handleSelectTab('home');
         return;
       }
 
       // 4. Go to Watchlist Page
       if (pKey === normalize(shortcuts.goWatchlist)) {
         e.preventDefault();
-        setActiveTab('watchlist');
+        handleSelectTab('watchlist');
         return;
       }
 
       // 5. Go to Custom Lists Page
       if (pKey === normalize(shortcuts.goLists)) {
         e.preventDefault();
-        setActiveTab('lists');
+        handleSelectTab('lists');
         return;
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [settings.keyboardShortcuts]);
+  }, [settings.keyboardShortcuts, handleSelectTab, triggerTopBackAction]);
 
   // Back gesture navigation trap (Double-back to exit on home screen, otherwise back closes modals/tabs)
   useEffect(() => {
@@ -442,7 +542,7 @@ export default function App() {
 
       // 9. If on another tab, go back to Home tab
       if (activeTabRef.current !== 'home') {
-        setActiveTab('home');
+        handleSelectTab('home', { skipHistory: true });
         try { window.history.pushState({ page: 'ehsaan-app' }, ''); } catch {}
         return;
       }
@@ -467,58 +567,7 @@ export default function App() {
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
-
-  // Switch primary tabs instantly (cached mount + per-tab scroll preservation)
-  const handleSelectTab = useCallback((tab: ActiveTab, options?: { scrollToTop?: boolean; skipHistory?: boolean }) => {
-    const prevTab = activeTabRef.current;
-
-    if (prevTab === tab) {
-      if (tab === 'lists') {
-        setListsResetSignal(s => s + 1);
-      } else if (tab === 'settings') {
-        setSettingsTopic(null);
-      }
-      if (typeof window !== 'undefined') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-      return;
-    }
-
-    if (!options?.skipHistory) {
-      const history = tabHistoryRef.current;
-      if (history[history.length - 1] !== prevTab) {
-        history.push(prevTab);
-        if (history.length > 20) history.shift();
-      }
-    }
-
-    if (typeof window !== 'undefined') {
-      tabScrollYRef.current[prevTab] = window.scrollY;
-    }
-
-    if (tab === 'settings') {
-      setSettingsTopic(null);
-    }
-    if (tab === 'watchlist') {
-      triggerBackgroundSync();
-    }
-
-    setVisitedTabs(prev => {
-      if (prev.has(tab)) return prev;
-      const next = new Set(prev);
-      next.add(tab);
-      return next;
-    });
-    setActiveTab(tab);
-
-    if (typeof window !== 'undefined') {
-      const targetY = options?.scrollToTop ? 0 : (tabScrollYRef.current[tab] || 0);
-      requestAnimationFrame(() => {
-        window.scrollTo(0, targetY);
-      });
-    }
-  }, []);
+  }, [handleSelectTab, triggerTopBackAction]);
 
   // Floating wavy back arrow: goes back exactly one step (modal/popup -> subpage -> menu -> previous tab -> home)
   const handleGoBackOnce = useCallback(() => {
@@ -569,10 +618,15 @@ export default function App() {
     handleSelectTab('watchlist', { scrollToTop: true });
   }, [handleSelectTab]);
 
-  // Quick Random Pick trigger from top bar or home (strictly excludes watched titles)
+  // Quick Random Pick trigger from top bar or home (strictly excludes watched titles, falls back to curated catalog if library is empty)
   const handleTriggerRandomGlobal = useCallback(() => {
-    const unwatched = mediaItems.filter(i => !resolveStateForMediaItem(i, userStates)?.isWatched);
-    const targetPool = unwatched.length > 0 ? unwatched : mediaItems;
+    const sourcePool = mediaItems.length > 0 ? mediaItems : CURATED_OMDB_RECOMMENDATIONS;
+    const unwatched = sourcePool.filter(i => !resolveStateForMediaItem(i, userStates)?.isWatched);
+    const fallbackUnwatched =
+      unwatched.length > 0
+        ? unwatched
+        : CURATED_OMDB_RECOMMENDATIONS.filter(i => !resolveStateForMediaItem(i, userStates)?.isWatched);
+    const targetPool = fallbackUnwatched.length > 0 ? fallbackUnwatched : sourcePool;
     const validPool = targetPool.filter(i => Boolean(i.posterUrl && i.posterUrl !== 'N/A' && i.posterUrl.trim() !== ''));
     const pool = validPool.length > 0 ? validPool : targetPool;
     if (pool.length > 0) {
@@ -771,6 +825,26 @@ export default function App() {
     });
   }, [updateSettings, isDesktopViewport]);
 
+  const handleChangeSimilarTitlesLayout = useCallback((layout: 'horizontal' | 'vertical') => {
+    updateSettings({
+      tweaks: {
+        ...DEFAULT_APP_TWEAKS,
+        ...settingsTweaksRef.current,
+        similarTitlesLayout: layout,
+      },
+    });
+  }, [updateSettings]);
+
+  const handleChangePreviewTitleCardSize = useCallback((size: number) => {
+    updateSettings({
+      tweaks: {
+        ...DEFAULT_APP_TWEAKS,
+        ...settingsTweaksRef.current,
+        previewTitleCardSize: size,
+      },
+    });
+  }, [updateSettings]);
+
   const effectiveShowPosterCard = isDesktopViewport
     ? settings.tweaks?.previewShowPosterCardDesktop === true
     : settings.tweaks?.previewShowPosterCard !== false;
@@ -899,6 +973,10 @@ export default function App() {
               onRefreshData={refreshLibrary}
               onReloadAllArtwork={reloadAllArtwork}
               onRemoveAllDuplicates={removeAllDuplicates}
+              onOpenDailySwipe={() => {
+                setIsDailySwipePromptVisible(false);
+                setIsDailySwipeOpen(true);
+              }}
               isActive={activeTab === 'settings'}
             />
           </div>
@@ -934,8 +1012,11 @@ export default function App() {
         isCurrentlySwapped={isSwappedNav}
       />
 
-      {/* Offline Toast Indicator */}
-      <OfflineToast />
+      {/* Offline Toast Indicator (shown in Offline Local Artwork mode when offline) */}
+      <OfflineToast hidden={!isOnline && settings.imageStorageMode !== 'offline'} />
+
+      {/* Full-Screen Offline Screen (shown ONLY in Online Cloud Artwork mode when offline) */}
+      <OfflineScreen isOpen={!isOnline && settings.imageStorageMode !== 'offline'} />
 
       {/* PWA Application Update Notification */}
       <UpdateNotification
@@ -989,6 +1070,10 @@ export default function App() {
         onChangePosterGlowContrast={handleChangePosterGlowContrast}
         showPosterCard={effectiveShowPosterCard}
         onToggleShowPosterCard={handleToggleShowPosterCard}
+        titleCardSize={settings.tweaks?.previewTitleCardSize ?? 100}
+        onChangeTitleCardSize={handleChangePreviewTitleCardSize}
+        similarTitlesLayout={settings.tweaks?.similarTitlesLayout === 'horizontal' ? 'horizontal' : 'vertical'}
+        onChangeSimilarTitlesLayout={handleChangeSimilarTitlesLayout}
       />
 
       {/* Universal Search Modal with Plus/Tick Actions */}
@@ -1034,6 +1119,63 @@ export default function App() {
         onRemoveItemFromList={removeItemFromList}
         onCreateList={createCustomList}
         onToggleFavorite={toggleFavorite}
+      />
+
+      {/* Once-a-Day Bottom-Right Daily Recommended Card Swipe Proposal */}
+      <DailySwipePromptCard
+        isOpen={
+          isDailySwipePromptVisible &&
+          !isDailySwipeOpen &&
+          !isOnboardingOpen &&
+          !isStarterBundleOpen &&
+          selectedMedia === null &&
+          !isSearchOpen
+        }
+        onOpenDeck={() => {
+          setIsDailySwipePromptVisible(false);
+          setIsDailySwipeOpen(true);
+        }}
+        onSkip={() => setIsDailySwipePromptVisible(false)}
+      />
+
+      {/* Daily Stacked Card Swipe Discovery Window */}
+      <DailySwipeDeckModal
+        isOpen={isDailySwipeOpen}
+        onClose={() => setIsDailySwipeOpen(false)}
+        mediaItems={mediaItems}
+        userStates={userStates}
+        onAddToWatchlist={toggleWatchlist}
+        onMarkWatched={markWatched}
+        onToggleFavorite={toggleFavorite}
+        onSelectMedia={item => {
+          setSelectedMedia(item);
+        }}
+        onGoToHome={() => {
+          setIsDailySwipeOpen(false);
+          handleSelectTab('home', { scrollToTop: true });
+        }}
+        onGoToRecommendations={() => {
+          const currentSections: HomeSectionsConfig = {
+            ...DEFAULT_HOME_SECTIONS,
+            ...settings.homeSections,
+          };
+          if (currentSections.showExplore === false) {
+            handleUpdateHomeSections({
+              ...currentSections,
+              showExplore: true,
+            });
+          }
+          setIsDailySwipeOpen(false);
+          handleSelectTab('home', { scrollToTop: false });
+          setTimeout(() => {
+            const target = document.getElementById('explore-recommendations');
+            if (target) {
+              target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+          }, 140);
+        }}
       />
 
       {/* Global In-App Incoming Transfer Alert (LocalSend Style) */}

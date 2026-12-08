@@ -240,8 +240,8 @@ export interface AppTweaksConfig {
   autoHideHeader: boolean; // Default: true (hide topbar on scroll)
   reducedMotion?: boolean; // Default: false
   showQuickScrollTop?: boolean; // Default: true
-  fontFamily?: AppFontFamily; // Default: 'default'
-  roundedText?: boolean; // Default: false (enable Material Expressive rounded typography)
+  fontFamily?: AppFontFamily; // Default: 'google-sans-flex'
+  roundedText?: boolean; // Default: true (enable Material Expressive rounded typography)
   smoothScrolling?: boolean; // Default: true
   microAnimations?: boolean; // Default: true
   showExploreShelf?: boolean; // Default: true
@@ -257,6 +257,9 @@ export interface AppTweaksConfig {
   showBatchSelectButton?: boolean; // Default: false (display Batch Select button in Watchlist toolbar)
   showExploreFilterLabels?: boolean; // Default: false (display text labels in Explore selection bar; default is icon-only)
   favoritesLayout?: 'horizontal' | 'vertical'; // Default: 'horizontal' (Personal favorites display format)
+  similarTitlesLayout?: 'horizontal' | 'vertical'; // Default: 'vertical' (Preview Similar Titles display format)
+  watchlistCardSize?: number; // Default: 100 (Percentage 60 to 120, step 5)
+  watchlistCardsPerRow?: number; // Default: 0 (0 = Auto responsive 2..6, or 1 to 8 fixed cards per row)
   showFooterShowcase?: boolean; // Default: true (Bottom footer showcase visibility)
   // Hero Slideshow Controls
   heroSlideshowLayout?: 'card' | 'full-width'; // Default: 'card' (card boxed or edge-to-edge top/sides)
@@ -268,6 +271,8 @@ export interface AppTweaksConfig {
   previewPosterGlowContrast?: number; // 0.25 to 2.0 (default: 1.0)
   previewShowPosterCard?: boolean; // Default: true (show or hide left title poster card in preview hero on mobile)
   previewShowPosterCardDesktop?: boolean; // Default: false (show or hide left title poster card in preview hero on desktop)
+  previewTitleCardSize?: number; // Default: 100 (Percentage 80 to 140, step 10)
+  enableDailySwipePrompt?: boolean; // Default: true (show daily bottom-right recommended card swipe prompt once per day)
 }
 
 export const DEFAULT_APP_TWEAKS: AppTweaksConfig = {
@@ -275,7 +280,7 @@ export const DEFAULT_APP_TWEAKS: AppTweaksConfig = {
   reducedMotion: false,
   showQuickScrollTop: true,
   fontFamily: 'google-sans-flex',
-  roundedText: false,
+  roundedText: true,
   smoothScrolling: true,
   microAnimations: true,
   showExploreShelf: true,
@@ -291,6 +296,9 @@ export const DEFAULT_APP_TWEAKS: AppTweaksConfig = {
   showBatchSelectButton: false,
   showExploreFilterLabels: false,
   favoritesLayout: 'horizontal',
+  similarTitlesLayout: 'vertical',
+  watchlistCardSize: 100,
+  watchlistCardsPerRow: 0,
   showFooterShowcase: true,
   heroSlideshowLayout: 'card',
   heroSlideshowOpacity: 0.75,
@@ -300,6 +308,8 @@ export const DEFAULT_APP_TWEAKS: AppTweaksConfig = {
   previewPosterGlowContrast: 1.0,
   previewShowPosterCard: true,
   previewShowPosterCardDesktop: false,
+  previewTitleCardSize: 100,
+  enableDailySwipePrompt: true,
 };
 
 export interface UserSettings {

@@ -122,17 +122,27 @@ export const SafeImage: React.FC<SafeImageProps> = React.memo(({
 
     setIsLoading(true);
     getArtworkDisplaySrc(currentSrc, isOffline, size)
-      .then(displayUrl => {
-        if (isMounted && currentReqRef.current === currentSrc) {
-          if (displayUrl) {
-            setResolvedSrc(displayUrl);
+      .then(async displayUrl => {
+        if (!isMounted || currentReqRef.current !== currentSrc) return;
+        if (displayUrl) {
+          setResolvedSrc(displayUrl);
+          setHasError(false);
+          return;
+        }
+        // Try fallbackSrc from offline cache if primary posterUrl wasn't cached
+        if (fallbackSrc && fallbackSrc !== currentSrc) {
+          triedFallbackRef.current = true;
+          const fallbackDisplayUrl = await getArtworkDisplaySrc(fallbackSrc, isOffline, size);
+          if (!isMounted || currentReqRef.current !== currentSrc) return;
+          if (fallbackDisplayUrl) {
+            setResolvedSrc(fallbackDisplayUrl);
             setHasError(false);
-          } else {
-            setResolvedSrc(null);
-            setHasError(true);
-            setIsLoading(false);
+            return;
           }
         }
+        setResolvedSrc(null);
+        setHasError(true);
+        setIsLoading(false);
       })
       .catch(() => {
         if (isMounted && currentReqRef.current === currentSrc) {
@@ -145,15 +155,33 @@ export const SafeImage: React.FC<SafeImageProps> = React.memo(({
     return () => {
       isMounted = false;
     };
-  }, [src, isOffline, size]);
+  }, [src, fallbackSrc, isOffline, size]);
 
   const handleImageError = () => {
-    // 1. If fallbackSrc is available and hasn't been tried yet, try it immediately
-    if (fallbackSrc && !triedFallbackRef.current && fallbackSrc !== resolvedSrc && fallbackSrc.startsWith('http')) {
+    // 1. If fallbackSrc is available and hasn't been tried yet, resolve it (supporting offline cache too)
+    if (fallbackSrc && !triedFallbackRef.current && fallbackSrc !== resolvedSrc) {
       triedFallbackRef.current = true;
-      setResolvedSrc(fallbackSrc);
-      setIsLoading(false);
-      setHasError(false);
+      if (!isOffline && fallbackSrc.startsWith('http')) {
+        setResolvedSrc(fallbackSrc);
+        setIsLoading(false);
+        setHasError(false);
+        return;
+      }
+      getArtworkDisplaySrc(fallbackSrc, true, size)
+        .then(cachedFallback => {
+          if (cachedFallback) {
+            setResolvedSrc(cachedFallback);
+            setIsLoading(false);
+            setHasError(false);
+          } else {
+            setHasError(true);
+            setIsLoading(false);
+          }
+        })
+        .catch(() => {
+          setHasError(true);
+          setIsLoading(false);
+        });
       return;
     }
 

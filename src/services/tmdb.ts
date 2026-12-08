@@ -7,7 +7,7 @@
 
 import { MediaItem, MediaType, CastMember, CrewMember, WatchProvider, SeasonInfo, EpisodeDetail } from '../types/movie';
 
-export const DEFAULT_TMDB_KEY = 'use your own api keys'; // Default fallback TMDB API key
+export const DEFAULT_TMDB_KEY = ''; // No embedded API key; configure a key in Settings or the server environment.
 
 const TMDB_IMAGE_BASE_URL = 'https://image.tmdb.org/t/p/';
 

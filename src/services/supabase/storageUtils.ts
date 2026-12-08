@@ -6,6 +6,15 @@ export const SUPABASE_FREE_STORAGE_BYTES = 500 * 1024 * 1024; // 524,288,000 byt
 
 export type StorageWarningLevel = 'normal' | 'warning' | 'danger' | 'critical';
 
+export interface WatchlistCapacityEstimate {
+  estimatedTotalTitles: number;
+  estimatedRemainingTitles: number;
+  avgBytesPerTitle: number;
+  avgKbPerTitle: number;
+  sampleCount: number;
+  basis: 'watchlist' | 'library' | 'baseline';
+}
+
 export interface StorageUsageReport {
   usedBytes: number;
   usedMb: number;
@@ -17,7 +26,9 @@ export interface StorageUsageReport {
     mediaItems: number;
     personalStates: number;
     customLists: number;
+    watchlistTitles: number;
   };
+  watchlistCapacity: WatchlistCapacityEstimate;
   warningLevel: StorageWarningLevel;
   limitReached: boolean;
   projectRef: string | null;
@@ -25,38 +36,65 @@ export interface StorageUsageReport {
   measuredAt: string;
 }
 
+const DEFAULT_BASELINE_BYTES_PER_TITLE = 3500; // ~3.4 KB avg per title incl. PostgreSQL overhead
+
 /**
  * Calculates local synchronized payload bytes from browser storage
  */
 export function getSynchronizedPayloadBytes(): {
   bytes: number;
-  counts: { mediaItems: number; personalStates: number; customLists: number };
+  watchlistPostgresBytes: number;
+  counts: { mediaItems: number; personalStates: number; customLists: number; watchlistTitles: number };
 } {
   let bytes = 0;
   let mediaCount = 0;
   let statesCount = 0;
   let listsCount = 0;
+  let watchlistCount = 0;
+  let watchlistRawBytes = 0;
 
   if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
     return {
       bytes: 0,
-      counts: { mediaItems: 0, personalStates: 0, customLists: 0 },
+      watchlistPostgresBytes: 0,
+      counts: { mediaItems: 0, personalStates: 0, customLists: 0, watchlistTitles: 0 },
     };
   }
 
   try {
+    const mediaMap = new Map<string, unknown>();
+
     const rawMedia = localStorage.getItem('ehsaan_media_cache_v1');
     if (rawMedia) {
       bytes += new Blob([rawMedia]).size;
       const parsed = JSON.parse(rawMedia);
-      if (Array.isArray(parsed)) mediaCount = parsed.length;
+      if (Array.isArray(parsed)) {
+        mediaCount = parsed.length;
+        for (const item of parsed) {
+          if (item && typeof item === 'object' && 'id' in item) {
+            mediaMap.set(String((item as { id: unknown }).id), item);
+          }
+        }
+      }
     }
 
     const rawStates = localStorage.getItem('ehsaan_user_states_v1');
     if (rawStates) {
       bytes += new Blob([rawStates]).size;
       const parsed = JSON.parse(rawStates);
-      if (parsed && typeof parsed === 'object') statesCount = Object.keys(parsed).length;
+      if (parsed && typeof parsed === 'object') {
+        const entries = Object.entries(parsed as Record<string, { inWatchlist?: boolean }>);
+        statesCount = entries.length;
+        for (const [mediaId, state] of entries) {
+          if (state && state.inWatchlist) {
+            watchlistCount++;
+            const stateSize = new Blob([JSON.stringify(state)]).size;
+            const matchedMedia = mediaMap.get(String(mediaId));
+            const mediaSize = matchedMedia ? new Blob([JSON.stringify(matchedMedia)]).size : 1500;
+            watchlistRawBytes += stateSize + mediaSize;
+          }
+        }
+      }
     }
 
     const rawLists = localStorage.getItem('ehsaan_custom_lists_v1');
@@ -76,13 +114,16 @@ export function getSynchronizedPayloadBytes(): {
 
   // Account for PostgreSQL row overhead, page headers and B-Tree indexes (~1.8x multiplier)
   const estimatedPostgresOverheadBytes = Math.round(bytes * 1.8);
+  const watchlistPostgresBytes = Math.round(watchlistRawBytes * 1.8);
 
   return {
     bytes: Math.max(bytes, estimatedPostgresOverheadBytes),
+    watchlistPostgresBytes,
     counts: {
       mediaItems: mediaCount,
       personalStates: statesCount,
       customLists: listsCount,
+      watchlistTitles: watchlistCount,
     },
   };
 }
@@ -107,6 +148,7 @@ export async function calculateStorageUsage(): Promise<StorageUsageReport> {
   let mediaItems = localPayload.counts.mediaItems;
   let personalStates = localPayload.counts.personalStates;
   let customLists = localPayload.counts.customLists;
+  const watchlistTitles = localPayload.counts.watchlistTitles;
 
   // Attempt to check if an RPC function exists on the project (e.g. if the user added get_db_size)
   if (client) {
@@ -144,6 +186,29 @@ export async function calculateStorageUsage(): Promise<StorageUsageReport> {
   const remainingMb = Math.max(0, Math.round((totalMb - usedMb) * 100) / 100);
   const percentUsed = Math.min(100, Math.round((usedMb / totalMb) * 10000) / 100);
 
+  // Estimate watchlist storage capacity in 500 MB based on user's current acquisition
+  let avgBytesPerTitle = DEFAULT_BASELINE_BYTES_PER_TITLE;
+  let sampleCount = 0;
+  let basis: WatchlistCapacityEstimate['basis'] = 'baseline';
+
+  if (watchlistTitles > 0 && localPayload.watchlistPostgresBytes > 0) {
+    avgBytesPerTitle = Math.max(512, Math.round(localPayload.watchlistPostgresBytes / watchlistTitles));
+    sampleCount = watchlistTitles;
+    basis = 'watchlist';
+  } else {
+    const librarySampleCount = Math.max(mediaItems, personalStates);
+    if (librarySampleCount > 0 && localPayload.bytes > 0) {
+      avgBytesPerTitle = Math.max(512, Math.round(localPayload.bytes / librarySampleCount));
+      sampleCount = librarySampleCount;
+      basis = 'library';
+    }
+  }
+
+  const avgKbPerTitle = Math.round((avgBytesPerTitle / 1024) * 10) / 10;
+  const remainingBytes = Math.max(0, SUPABASE_FREE_STORAGE_BYTES - usedBytes);
+  const estimatedTotalTitles = Math.floor(SUPABASE_FREE_STORAGE_BYTES / avgBytesPerTitle);
+  const estimatedRemainingTitles = Math.floor(remainingBytes / avgBytesPerTitle);
+
   let warningLevel: StorageWarningLevel = 'normal';
   if (percentUsed >= 100) {
     warningLevel = 'critical';
@@ -164,6 +229,15 @@ export async function calculateStorageUsage(): Promise<StorageUsageReport> {
       mediaItems,
       personalStates,
       customLists,
+      watchlistTitles,
+    },
+    watchlistCapacity: {
+      estimatedTotalTitles,
+      estimatedRemainingTitles,
+      avgBytesPerTitle,
+      avgKbPerTitle,
+      sampleCount,
+      basis,
     },
     warningLevel,
     limitReached: percentUsed >= 100,

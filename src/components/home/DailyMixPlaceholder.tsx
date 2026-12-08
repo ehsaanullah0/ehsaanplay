@@ -26,7 +26,7 @@ export const DailyMixPlaceholder: React.FC<DailyMixPlaceholderProps> = React.mem
         {/* Compact Subtle Material 3 Expressive Shapes Illustration */}
         <div
           aria-hidden="true"
-          className="relative w-[170px] sm:w-[210px] aspect-[5/3] shrink-0 select-none flex items-center justify-center"
+          className="relative w-[220px] sm:w-[270px] aspect-[5/3] shrink-0 select-none flex items-center justify-center"
         >
           <svg
             viewBox="0 0 320 192"

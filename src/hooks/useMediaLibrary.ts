@@ -6,6 +6,7 @@ import {
   UserSettings,
   SeasonInfo,
   RatingTagId,
+  DEFAULT_APP_TWEAKS,
 } from '../types/movie';
 import {
   loadUserStates,
@@ -122,6 +123,52 @@ export function useMediaLibrary() {
           saveUserSettings(effectiveSettings);
         }
       }
+      if (!localStorage.getItem('ehsaan_rounded_text_default_v1')) {
+        localStorage.setItem('ehsaan_rounded_text_default_v1', 'true');
+        effectiveSettings = {
+          ...effectiveSettings,
+          tweaks: {
+            ...DEFAULT_APP_TWEAKS,
+            ...effectiveSettings.tweaks,
+            roundedText: true,
+          },
+        };
+        saveUserSettings(effectiveSettings);
+      }
+      if (!localStorage.getItem('ehsaan_v246_defaults_v1')) {
+        localStorage.setItem('ehsaan_v246_defaults_v1', 'true');
+        effectiveSettings = {
+          ...effectiveSettings,
+          previewButtonFormat: 'icon-only',
+        };
+        saveUserSettings(effectiveSettings);
+
+        const rawHero = localStorage.getItem('ehsaan_hero_customizer_v1');
+        if (rawHero) {
+          const parsedHero = JSON.parse(rawHero);
+          localStorage.setItem(
+            'ehsaan_hero_customizer_v1',
+            JSON.stringify({
+              ...parsedHero,
+              buttonDisplayMode: 'icon',
+              showSynopsisInHero: true,
+            })
+          );
+        }
+
+        const rawSections = localStorage.getItem('ehsaan_preview_cards_order_v2');
+        if (rawSections) {
+          const parsedSections = JSON.parse(rawSections);
+          if (Array.isArray(parsedSections)) {
+            const prodIdx = parsedSections.findIndex((s: any) => s && s.id === 'production');
+            if (prodIdx > 0) {
+              const [prodItem] = parsedSections.splice(prodIdx, 1);
+              parsedSections.unshift(prodItem);
+              localStorage.setItem('ehsaan_preview_cards_order_v2', JSON.stringify(parsedSections));
+            }
+          }
+        }
+      }
     } catch {
       // ignore storage migration errors
     }
@@ -133,7 +180,7 @@ export function useMediaLibrary() {
     document.documentElement.setAttribute('data-theme', effectiveSettings.theme);
     document.documentElement.setAttribute('data-color-scheme', effectiveSettings.colorScheme || 'orange');
     document.documentElement.setAttribute('data-font', effectiveSettings.tweaks?.fontFamily || 'google-sans-flex');
-    document.documentElement.setAttribute('data-rounded-text', effectiveSettings.tweaks?.roundedText ? 'true' : 'false');
+    document.documentElement.setAttribute('data-rounded-text', effectiveSettings.tweaks?.roundedText !== false ? 'true' : 'false');
 
     const initCatalog = async () => {
       let fetchedCatalog: MediaItem[] = [];
@@ -312,7 +359,7 @@ export function useMediaLibrary() {
       if (updated.tweaks?.fontFamily) {
         document.documentElement.setAttribute('data-font', updated.tweaks.fontFamily);
       }
-      document.documentElement.setAttribute('data-rounded-text', updated.tweaks?.roundedText ? 'true' : 'false');
+      document.documentElement.setAttribute('data-rounded-text', updated.tweaks?.roundedText !== false ? 'true' : 'false');
       return updated;
     });
   }, []);
@@ -1419,7 +1466,7 @@ export function useMediaLibrary() {
       document.documentElement.setAttribute('data-theme', loadedSettings.theme);
       document.documentElement.setAttribute('data-color-scheme', loadedSettings.colorScheme || 'orange');
       document.documentElement.setAttribute('data-font', loadedSettings.tweaks?.fontFamily || 'google-sans-flex');
-      document.documentElement.setAttribute('data-rounded-text', loadedSettings.tweaks?.roundedText ? 'true' : 'false');
+      document.documentElement.setAttribute('data-rounded-text', loadedSettings.tweaks?.roundedText !== false ? 'true' : 'false');
     }
     return result;
   }, []);

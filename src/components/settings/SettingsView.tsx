@@ -14,16 +14,19 @@ import {
   StorageStats,
   ImportResult,
   DEFAULT_HOME_SECTIONS,
+  loadUserStates,
+  loadCustomLists,
 } from '../../services/storage';
 import {
   getImageCacheStats,
   preCacheLibraryImages,
   clearImageCache,
   checkLibraryCacheStatus,
+  getOfflineLibraryEligibleItems,
   ImageCacheStats,
   PreCacheResult,
 } from '../../services/imageStorage';
-import { testOMDbConnection, testOMDbSearch, DiagnosticResult, getCuratedExploreMediaItems } from '../../data/curatedCatalog';
+import { testOMDbConnection, testOMDbSearch, DiagnosticResult } from '../../data/curatedCatalog';
 import { testOMDBConnection, isOMDBConfigured } from '../../services/omdb';
 import { testTMDBConnection, isTMDBConfigured } from '../../services/tmdb';
 import { getProvidersHealthStatus } from '../../services/metadataFallback';
@@ -121,6 +124,7 @@ interface SettingsViewProps {
   onOpenLicense?: () => void;
   onReloadAllArtwork?: (onProgress?: (count: number, total: number) => void) => Promise<{ total: number; updatedCount: number }>;
   onRemoveAllDuplicates?: () => { beforeCount: number; afterCount: number; removedCount: number };
+  onOpenDailySwipe?: () => void;
   isActive?: boolean;
 }
 
@@ -261,6 +265,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
   onOpenLicense,
   onReloadAllArtwork,
   onRemoveAllDuplicates,
+  onOpenDailySwipe,
   isActive = true,
 }) => {
   const [isReloadingArt, setIsReloadingArt] = useState(false);
@@ -533,17 +538,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
   };
 
   const getAllOfflineCandidateItems = useCallback(() => {
-    const combined = [
-      ...mediaItems,
-      ...getCuratedExploreMediaItems(),
-    ];
-    const unique = new Map<string, MediaItem>();
-    for (const item of combined) {
-      if (item && item.id && !unique.has(item.id)) {
-        unique.set(item.id, item);
-      }
-    }
-    return Array.from(unique.values());
+    return getOfflineLibraryEligibleItems(mediaItems, loadUserStates(), loadCustomLists());
   }, [mediaItems]);
 
   const executePreCache = async () => {
@@ -641,7 +636,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
     e.target.value = '';
   };
 
-  // Color schemes list (Default Orange, Olive, Blue, Pink, Purple, and Mint in horizontal scrollable rail)
+  // Color schemes list (Default Orange, Olive, Blue, Pink, Purple, Mint, and Monochrome)
   const colorSchemes = [
     { id: 'orange', name: 'Default (Orange)', color: '#FFB084', secondaryColor: '#F4DF77' },
     { id: 'olive', name: 'Olive', color: '#4E562F', secondaryColor: '#E4EAB8' },
@@ -649,6 +644,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
     { id: 'pink', name: 'Pink', color: '#EE91A0', secondaryColor: '#F2D3F5' },
     { id: 'purple', name: 'Purple', color: '#D7C5F9', secondaryColor: '#F8BBD0' },
     { id: 'mint', name: 'Mint', color: '#13635B', secondaryColor: '#7F1D1D' },
+    { id: 'monochrome', name: 'Monochrome', color: '#141414', secondaryColor: '#F5F5F5', isMonochrome: true },
   ];
 
   // Font options for Tweaks
@@ -665,7 +661,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
     },
   ];
 
-  type TopicCategoryId = 'sync' | 'personalize' | 'storage' | 'intelligence' | 'guide' | 'app';
+  type TopicCategoryId = 'changelog' | 'sync' | 'personalize' | 'storage' | 'intelligence' | 'guide' | 'app';
 
   // List of all Settings Topics
   const topics: {
@@ -675,6 +671,13 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
     subtitle: string;
     icon: React.ReactNode;
   }[] = [
+    {
+      id: 'app',
+      category: 'changelog',
+      title: 'Changelog & Updates',
+      subtitle: `Version ${CHANGELOG_VERSIONS[0]?.version || 'v2.4.8'} · Release Notes & ${isInstalled ? 'Installed PWA' : isOnline ? 'Online Ready' : 'Offline Mode'}`,
+      icon: <History className="w-5 h-5 text-[var(--accent-primary)]" />,
+    },
     {
       id: 'device-transfer',
       category: 'sync',
@@ -700,7 +703,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
       id: 'tweaks',
       category: 'personalize',
       title: 'Tweaks & Shelves',
-      subtitle: `Font: ${settings.tweaks?.fontFamily === 'google-sans-flex' ? 'Google Sans Flex' : 'Default'}${settings.tweaks?.roundedText ? ' (Rounded)' : ''} · Shelves & Gestures`,
+      subtitle: `Font: ${settings.tweaks?.fontFamily === 'google-sans-flex' ? 'Google Sans Flex' : 'Default'}${settings.tweaks?.roundedText !== false ? ' (Rounded)' : ''} · Shelves & Gestures`,
       icon: <SlidersHorizontal className="w-5 h-5 text-[var(--accent-primary)]" />,
     },
     {
@@ -748,17 +751,10 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
       icon: <Keyboard className="w-5 h-5 text-[var(--accent-primary)]" />,
     },
     {
-      id: 'app',
-      category: 'app',
-      title: 'EHSAAN PLAY',
-      subtitle: `Version ${CHANGELOG_VERSIONS[0]?.version || 'v3.0.0'} · ${isInstalled ? 'Installed PWA' : isOnline ? 'Online Ready' : 'Offline Mode'}`,
-      icon: <Smartphone className="w-5 h-5 text-[var(--accent-primary)]" />,
-    },
-    {
       id: 'about',
       category: 'app',
       title: 'About',
-      subtitle: `EHSAAN PLAY ${CHANGELOG_VERSIONS[0]?.version || 'v3.0.0'} · Ecosystem · Open Source · Support`,
+      subtitle: `EHSAAN PLAY ${CHANGELOG_VERSIONS[0]?.version || 'v2.4.8'} · Ecosystem · Open Source · Support`,
       icon: <Info className="w-5 h-5 text-[var(--accent-primary)]" />,
     },
   ];
@@ -768,6 +764,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
     label: string;
     icon: React.ReactNode;
   }[] = [
+    { id: 'changelog', label: 'Changelog & Updates', icon: <History className="w-3.5 h-3.5" /> },
     { id: 'sync', label: 'Sync & Cloud', icon: <Cloud className="w-3.5 h-3.5" /> },
     { id: 'personalize', label: 'Appearance & Layout', icon: <Palette className="w-3.5 h-3.5" /> },
     { id: 'storage', label: 'Storage & Backup', icon: <HardDrive className="w-3.5 h-3.5" /> },
@@ -857,8 +854,8 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                   </div>
                 </div>
 
-                {/* Swatch Squircle Rail (Full-width 6-color palette matching Material 3 themes) */}
-                <div className="grid grid-cols-6 gap-2 sm:gap-2.5 w-full py-1">
+                {/* Swatch Squircle Rail (Full-width 7-color palette matching Material 3 & Monochrome themes) */}
+                <div data-keep-color="true" className="grid grid-cols-4 sm:grid-cols-7 gap-2 sm:gap-2.5 w-full py-1">
                   {colorSchemes.map(scheme => {
                     const isSelected =
                       (settings.colorScheme || 'orange') === scheme.id ||
@@ -869,15 +866,19 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                         type="button"
                         onClick={() => onUpdateSettings({ colorScheme: scheme.id })}
                         aria-label={`Select ${scheme.name} color scheme`}
-                        style={{ backgroundColor: scheme.color }}
+                        style={
+                          scheme.isMonochrome
+                            ? { background: 'linear-gradient(135deg, #121212 50%, #F5F5F5 50%)' }
+                            : { backgroundColor: scheme.color }
+                        }
                         className={`relative w-full h-11 rounded-2xl shrink-0 transition-all flex items-center justify-center shadow-xs active:scale-95 border ${
                           isSelected
                             ? 'border-2 border-[var(--accent-primary)] scale-105 shadow-md'
-                            : 'border-black/10 hover:scale-102 opacity-90 hover:opacity-100'
+                            : 'border-black/15 hover:scale-102 opacity-90 hover:opacity-100'
                         }`}
                       >
                         {isSelected && (
-                          <span className="w-5 h-5 rounded-full bg-[var(--accent-primary)] text-[var(--bg-primary)] flex items-center justify-center shadow-2xs">
+                          <span className="w-5 h-5 rounded-full bg-[var(--accent-primary)] text-[var(--bg-primary)] flex items-center justify-center shadow-2xs border border-white/25">
                             <Check className="w-3.5 h-3.5 stroke-[3]" />
                           </span>
                         )}
@@ -950,9 +951,18 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                 <div className="flex p-1 rounded-xl bg-[var(--chip-bg)] border border-[var(--border-subtle)] shrink-0">
                   <button
                     type="button"
-                    onClick={() => onUpdateSettings({ previewButtonFormat: 'full' })}
+                    onClick={() => {
+                      try {
+                        const saved = localStorage.getItem('ehsaan_hero_customizer_v1');
+                        const parsed = saved ? JSON.parse(saved) : {};
+                        localStorage.setItem('ehsaan_hero_customizer_v1', JSON.stringify({ ...parsed, buttonDisplayMode: 'full' }));
+                      } catch {
+                        // ignore
+                      }
+                      onUpdateSettings({ previewButtonFormat: 'full' });
+                    }}
                     className={`px-3 py-1 rounded-lg text-xs font-bold transition active:scale-95 ${
-                      settings.previewButtonFormat !== 'icon-only'
+                      settings.previewButtonFormat === 'full'
                         ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-2xs'
                         : 'text-[var(--text-secondary)]'
                     }`}
@@ -961,9 +971,18 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                   </button>
                   <button
                     type="button"
-                    onClick={() => onUpdateSettings({ previewButtonFormat: 'icon-only' })}
+                    onClick={() => {
+                      try {
+                        const saved = localStorage.getItem('ehsaan_hero_customizer_v1');
+                        const parsed = saved ? JSON.parse(saved) : {};
+                        localStorage.setItem('ehsaan_hero_customizer_v1', JSON.stringify({ ...parsed, buttonDisplayMode: 'icon' }));
+                      } catch {
+                        // ignore
+                      }
+                      onUpdateSettings({ previewButtonFormat: 'icon-only' });
+                    }}
                     className={`px-3 py-1 rounded-lg text-xs font-bold transition active:scale-95 ${
-                      settings.previewButtonFormat === 'icon-only'
+                      settings.previewButtonFormat !== 'full'
                         ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-2xs'
                         : 'text-[var(--text-secondary)]'
                     }`}
@@ -1103,17 +1122,66 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                   </div>
                 </div>
                 <M3Switch
-                  checked={Boolean(settings.tweaks?.roundedText)}
+                  checked={settings.tweaks?.roundedText !== false}
                   onChange={() =>
                     onUpdateSettings({
                       tweaks: {
                         ...DEFAULT_APP_TWEAKS,
                         ...settings.tweaks,
-                        roundedText: !settings.tweaks?.roundedText,
+                        roundedText: settings.tweaks?.roundedText === false,
                       },
                     })
                   }
                   ariaLabel="Toggle Rounded Text"
+                />
+              </div>
+            </div>
+
+            <SettingsSectionPill icon={<Sparkles className="w-3.5 h-3.5" />} label="Daily Card Swipe Discovery" />
+
+            {/* Card Group: Daily Recommended Card Swipe Deck */}
+            <div className="bg-[var(--bg-surface-card)] rounded-3xl border border-[var(--border-subtle)] shadow-2xs divide-y divide-[var(--border-subtle)] overflow-hidden">
+              <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="pr-2">
+                  <div className="font-bold text-sm text-[var(--text-primary)] flex items-center gap-2">
+                    <span>Daily Recommended Card Swipe</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-[var(--accent-secondary)] text-[var(--accent-secondary-text)]">
+                      4-Way Swipe
+                    </span>
+                  </div>
+                  <div className="text-xs text-[var(--text-secondary)] mt-0.5">
+                    Open the stacked card deck of fresh random titles not in your watchlist (↑ Watchlist · ↓ Reject · → Favorite · ← Watched)
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onOpenDailySwipe?.()}
+                  className="px-4 py-2.5 rounded-2xl bg-[var(--accent-primary)] text-[var(--bg-primary)] font-extrabold text-xs hover:opacity-90 transition active:scale-95 flex items-center gap-2 shrink-0 self-start sm:self-center cursor-pointer shadow-xs"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Open Card Swipe</span>
+                </button>
+              </div>
+
+              <div className="p-4 sm:p-5 flex items-center justify-between">
+                <div className="pr-3">
+                  <div className="font-bold text-sm text-[var(--text-primary)]">Daily Bottom-Right Card Proposal</div>
+                  <div className="text-xs text-[var(--text-secondary)] mt-0.5">
+                    Show a compact card popup once a day at startup proposing to open today's fresh swipe deck
+                  </div>
+                </div>
+                <M3Switch
+                  checked={settings.tweaks?.enableDailySwipePrompt !== false}
+                  onChange={() =>
+                    onUpdateSettings({
+                      tweaks: {
+                        ...DEFAULT_APP_TWEAKS,
+                        ...settings.tweaks,
+                        enableDailySwipePrompt: settings.tweaks?.enableDailySwipePrompt === false,
+                      },
+                    })
+                  }
+                  ariaLabel="Toggle Daily Bottom-Right Card Proposal"
                 />
               </div>
             </div>
@@ -1268,6 +1336,212 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                 />
               </div>
 
+              {/* Watchlist Card Size Slider */}
+              <div className="p-4 sm:p-5 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="font-bold text-sm text-[var(--text-primary)]">Watchlist Card Size</div>
+                    <div className="text-xs text-[var(--text-secondary)] mt-0.5">
+                      Adjust the scale of movie and series poster cards inside the Watchlist grid
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {(settings.tweaks?.watchlistCardSize ?? 100) !== 100 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateSettings({
+                            tweaks: {
+                              ...DEFAULT_APP_TWEAKS,
+                              ...settings.tweaks,
+                              watchlistCardSize: 100,
+                            },
+                          })
+                        }
+                        className="text-[11px] font-bold text-[var(--text-secondary)] hover:text-[var(--accent-primary)] flex items-center gap-1 transition active:scale-95 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Reset</span>
+                      </button>
+                    )}
+                    <span className="font-mono tabular-nums text-xs font-black px-2.5 py-1 rounded-full bg-[var(--chip-bg)] text-[var(--text-primary)] border border-[var(--border-subtle)]">
+                      {Math.min(120, Math.max(60, Math.round((settings.tweaks?.watchlistCardSize ?? 100) / 5) * 5))}%
+                    </span>
+                  </div>
+                </div>
+
+                <div className="relative h-3.5 rounded-full bg-[var(--chip-bg)] border border-[var(--border-subtle)] overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[var(--accent-primary)] transition-[width] duration-75"
+                    style={{
+                      width: `${Math.max(
+                        0,
+                        Math.min(
+                          100,
+                          (((Math.min(120, Math.max(60, settings.tweaks?.watchlistCardSize ?? 100)) - 60) / 60) * 100)
+                        )
+                      )}%`,
+                    }}
+                  />
+                  <input
+                    type="range"
+                    min="60"
+                    max="120"
+                    step="5"
+                    value={Math.min(120, Math.max(60, Math.round((settings.tweaks?.watchlistCardSize ?? 100) / 5) * 5))}
+                    onChange={(e) =>
+                      onUpdateSettings({
+                        tweaks: {
+                          ...DEFAULT_APP_TWEAKS,
+                          ...settings.tweaks,
+                          watchlistCardSize: Number(e.target.value),
+                        },
+                      })
+                    }
+                    aria-label="Watchlist Card Size"
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)] font-semibold tabular-nums">
+                  {[60, 70, 80, 90, 100, 110, 120].map(val => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() =>
+                        onUpdateSettings({
+                          tweaks: {
+                            ...DEFAULT_APP_TWEAKS,
+                            ...settings.tweaks,
+                            watchlistCardSize: val,
+                          },
+                        })
+                      }
+                      className={`cursor-pointer transition ${
+                        Math.round((settings.tweaks?.watchlistCardSize ?? 100) / 5) * 5 === val
+                          ? 'text-[var(--accent-primary)] font-black'
+                          : 'hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {val}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Watchlist Cards Per Row Slider */}
+              <div className="p-4 sm:p-5 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="font-bold text-sm text-[var(--text-primary)]">Watchlist Cards Per Row</div>
+                    <div className="text-xs text-[var(--text-secondary)] mt-0.5">
+                      Set a fixed number of cards per row (1–8) or leave on Auto for responsive layout
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {(settings.tweaks?.watchlistCardsPerRow ?? 0) > 0 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateSettings({
+                            tweaks: {
+                              ...DEFAULT_APP_TWEAKS,
+                              ...settings.tweaks,
+                              watchlistCardsPerRow: 0,
+                            },
+                          })
+                        }
+                        className="text-[11px] font-bold text-[var(--text-secondary)] hover:text-[var(--accent-primary)] flex items-center gap-1 transition active:scale-95 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Auto</span>
+                      </button>
+                    )}
+                    <span className="font-mono tabular-nums text-xs font-black px-2.5 py-1 rounded-full bg-[var(--chip-bg)] text-[var(--text-primary)] border border-[var(--border-subtle)]">
+                      {(settings.tweaks?.watchlistCardsPerRow ?? 0) > 0
+                        ? `${settings.tweaks?.watchlistCardsPerRow} / row`
+                        : `Auto (${isDesktopViewport ? 6 : 2})`}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="relative h-3.5 rounded-full bg-[var(--chip-bg)] border border-[var(--border-subtle)] overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[var(--accent-primary)] transition-[width] duration-75"
+                    style={{
+                      width: `${Math.max(
+                        0,
+                        Math.min(
+                          100,
+                          ((((settings.tweaks?.watchlistCardsPerRow ?? 0) > 0
+                            ? (settings.tweaks?.watchlistCardsPerRow ?? 0)
+                            : isDesktopViewport
+                            ? 6
+                            : 2) - 1) / 7) * 100
+                        )
+                      )}%`,
+                    }}
+                  />
+                  <input
+                    type="range"
+                    min="1"
+                    max="8"
+                    step="1"
+                    value={
+                      (settings.tweaks?.watchlistCardsPerRow ?? 0) > 0
+                        ? (settings.tweaks?.watchlistCardsPerRow ?? 0)
+                        : isDesktopViewport
+                        ? 6
+                        : 2
+                    }
+                    onChange={(e) =>
+                      onUpdateSettings({
+                        tweaks: {
+                          ...DEFAULT_APP_TWEAKS,
+                          ...settings.tweaks,
+                          watchlistCardsPerRow: Number(e.target.value),
+                        },
+                      })
+                    }
+                    aria-label="Watchlist Cards Per Row"
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)] font-semibold tabular-nums px-0.5">
+                  {[1, 2, 3, 4, 5, 6, 7, 8].map(num => {
+                    const currentRowCount =
+                      (settings.tweaks?.watchlistCardsPerRow ?? 0) > 0
+                        ? (settings.tweaks?.watchlistCardsPerRow ?? 0)
+                        : isDesktopViewport
+                        ? 6
+                        : 2;
+                    return (
+                      <button
+                        key={num}
+                        type="button"
+                        onClick={() =>
+                          onUpdateSettings({
+                            tweaks: {
+                              ...DEFAULT_APP_TWEAKS,
+                              ...settings.tweaks,
+                              watchlistCardsPerRow: num,
+                            },
+                          })
+                        }
+                        className={`w-6 h-6 rounded-full flex items-center justify-center cursor-pointer transition ${
+                          currentRowCount === num
+                            ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] font-black'
+                            : 'hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {num}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* Recommendation Filter Bar Text Labels */}
               <div className="p-4 sm:p-5 flex items-center justify-between">
                 <div className="pr-3">
@@ -1368,8 +1642,13 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                 />
               </div>
 
-              <div className="p-4 sm:p-5 flex items-center justify-between">
-                <div className="font-bold text-sm text-[var(--text-primary)]">Explore Recommendations</div>
+              <div className="p-4 sm:p-5 flex items-center justify-between gap-3">
+                <div className="pr-2">
+                  <div className="font-bold text-sm text-[var(--text-primary)]">Explore Recommendations</div>
+                  <div className="text-xs text-[var(--text-secondary)]">
+                    Active in both Online &amp; Offline Artwork modes while connected to the internet; automatically pauses with an online-only notice when offline
+                  </div>
+                </div>
                 <M3Switch
                   checked={settings.homeSections?.showExplore !== false}
                   onChange={() => {
@@ -1602,6 +1881,99 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                 />
               </div>
 
+              {/* Preview Window Title Card Size Slider */}
+              <div className={`p-4 sm:p-5 space-y-3 transition-opacity ${isTitleCardVisibleInCurrentView ? 'opacity-100' : 'opacity-50'}`}>
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="font-bold text-sm text-[var(--text-primary)]">Title Card Size</div>
+                    <div className="text-xs text-[var(--text-secondary)] mt-0.5">
+                      Increase or scale down the poster card size inside the Preview window hero
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {(settings.tweaks?.previewTitleCardSize ?? 100) !== 100 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateSettings({
+                            tweaks: {
+                              ...DEFAULT_APP_TWEAKS,
+                              ...settings.tweaks,
+                              previewTitleCardSize: 100,
+                            },
+                          })
+                        }
+                        className="text-[11px] font-bold text-[var(--text-secondary)] hover:text-[var(--accent-primary)] flex items-center gap-1 transition active:scale-95 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Reset</span>
+                      </button>
+                    )}
+                    <span className="font-mono tabular-nums text-xs font-black px-2.5 py-1 rounded-full bg-[var(--chip-bg)] text-[var(--text-primary)] border border-[var(--border-subtle)]">
+                      {Math.min(140, Math.max(80, Math.round((settings.tweaks?.previewTitleCardSize ?? 100) / 10) * 10))}%
+                    </span>
+                  </div>
+                </div>
+
+                <div className="relative h-3.5 rounded-full bg-[var(--chip-bg)] border border-[var(--border-subtle)] overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[var(--accent-primary)] transition-[width] duration-75"
+                    style={{
+                      width: `${Math.max(
+                        0,
+                        Math.min(
+                          100,
+                          (((Math.min(140, Math.max(80, settings.tweaks?.previewTitleCardSize ?? 100)) - 80) / 60) * 100)
+                        )
+                      )}%`,
+                    }}
+                  />
+                  <input
+                    type="range"
+                    min="80"
+                    max="140"
+                    step="10"
+                    value={Math.min(140, Math.max(80, Math.round((settings.tweaks?.previewTitleCardSize ?? 100) / 10) * 10))}
+                    onChange={(e) =>
+                      onUpdateSettings({
+                        tweaks: {
+                          ...DEFAULT_APP_TWEAKS,
+                          ...settings.tweaks,
+                          previewTitleCardSize: Number(e.target.value),
+                        },
+                      })
+                    }
+                    aria-label="Preview Title Card Size"
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)] font-semibold tabular-nums">
+                  {[80, 90, 100, 110, 120, 130, 140].map(val => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() =>
+                        onUpdateSettings({
+                          tweaks: {
+                            ...DEFAULT_APP_TWEAKS,
+                            ...settings.tweaks,
+                            previewTitleCardSize: val,
+                          },
+                        })
+                      }
+                      className={`cursor-pointer transition ${
+                        Math.round((settings.tweaks?.previewTitleCardSize ?? 100) / 10) * 10 === val
+                          ? 'text-[var(--accent-primary)] font-black'
+                          : 'hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {val}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div className={`p-4 sm:p-5 flex items-center justify-between transition-opacity ${isTitleCardVisibleInCurrentView ? 'opacity-100' : 'opacity-50'}`}>
                 <div className="pr-3">
                   <div className="flex items-center gap-2.5 font-bold text-sm text-[var(--text-primary)]">
@@ -1701,6 +2073,58 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                   <span>Soft (25%)</span>
                   <span>Balanced (100%)</span>
                   <span>High Contrast (200%)</span>
+                </div>
+              </div>
+
+              {/* Similar Titles Layout (Horizontal Rail vs Vertical Grid) */}
+              <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="pr-3">
+                  <div className="font-bold text-sm text-[var(--text-primary)]">Similar Titles Layout</div>
+                  <div className="text-xs text-[var(--text-secondary)]">
+                    Switch between horizontal rail and vertical grid in the preview window (active in both artwork modes while connected; shows an online-only notice when offline)
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-[var(--chip-bg)] border border-[var(--border-subtle)] shrink-0 self-start sm:self-auto">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateSettings({
+                        tweaks: {
+                          ...DEFAULT_APP_TWEAKS,
+                          ...settings.tweaks,
+                          similarTitlesLayout: 'horizontal',
+                        },
+                      })
+                    }
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                      settings.tweaks?.similarTitlesLayout === 'horizontal'
+                        ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-xs'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <StretchHorizontal className="w-3.5 h-3.5" />
+                    <span>Horizontal</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateSettings({
+                        tweaks: {
+                          ...DEFAULT_APP_TWEAKS,
+                          ...settings.tweaks,
+                          similarTitlesLayout: 'vertical',
+                        },
+                      })
+                    }
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                      (settings.tweaks?.similarTitlesLayout ?? 'vertical') === 'vertical'
+                        ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-xs'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                    <span>Vertical</span>
+                  </button>
                 </div>
               </div>
 
@@ -2134,13 +2558,33 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                     Offline Local Artwork
                   </button>
                 </div>
+
+                {/* Clear System Behavior Explanation for Both Modes */}
+                <div className="pt-2 space-y-2 text-xs text-[var(--text-secondary)] leading-relaxed">
+                  <div className="p-3 rounded-2xl bg-[var(--bg-primary)]/70 border border-[var(--border-subtle)] space-y-1.5">
+                    <div className="font-extrabold text-[var(--text-primary)]">
+                      How Both Artwork Modes Work:
+                    </div>
+                    <p>
+                      <span className="font-bold text-[var(--text-primary)]">• While Connected to the Internet (Both Modes):</span> Every app feature works at full capacity—including Watchlist, Custom Lists, Explore Recommendations, Similar Titles, Top 10 Trending, and Search.
+                    </p>
+                    <p>
+                      <span className="font-bold text-[var(--text-primary)]">• Online Cloud Stream (When Internet Disconnects):</span> Uses zero local artwork storage by streaming posters on demand. If you lose internet connection, a full-screen <span className="font-semibold">You&rsquo;re Offline</span> refresh screen appears until connection is restored.
+                    </p>
+                    <p>
+                      <span className="font-bold text-[var(--text-primary)]">• Offline Local Artwork (When Internet Disconnects):</span> Stores posters and backdrops locally <span className="font-semibold">exclusively for your Watchlist and Custom Lists</span>. If you lose internet connection, your Watchlist and Custom Lists remain completely accessible offline with full artwork, while online-only discovery sections (Explore Recommendations, Similar Titles &amp; Top 10) pause with an online-only notice.
+                    </p>
+                  </div>
+                </div>
               </div>
 
               {/* Cache Stats Row */}
               <div className="p-4 sm:p-5 flex items-center justify-between">
                 <div>
                   <div className="font-bold text-sm text-[var(--text-primary)]">Cached artwork volume</div>
-                  <div className="text-xs text-[var(--text-secondary)]">{imageCacheStats.count} artwork files stored locally</div>
+                  <div className="text-xs text-[var(--text-secondary)]">
+                    {imageCacheStats.count} artwork files stored locally (Watchlist &amp; Custom Lists only)
+                  </div>
                 </div>
                 <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-[var(--chip-bg)] text-[var(--text-primary)] border border-[var(--border-subtle)]">
                   {imageCacheStats.formattedSize}
@@ -2156,7 +2600,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                   <span>Pre-cache Required for Offline</span>
                 </div>
                 <p>
-                  {offlinePrompt.missingCount} library titles are missing offline artwork. Pre-cache now to enable full offline viewing?
+                  {offlinePrompt.missingCount} Watchlist &amp; Custom List artwork files are not cached yet. Pre-cache now to enable full offline viewing?
                 </p>
                 <div className="flex gap-2 pt-1">
                   <button
@@ -2182,8 +2626,10 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
             <div className="bg-[var(--bg-surface-card)] rounded-3xl border border-[var(--border-subtle)] shadow-2xs divide-y divide-[var(--border-subtle)] overflow-hidden">
               <div className="p-4 sm:p-5 flex items-center justify-between">
                 <div className="pr-3">
-                  <div className="font-bold text-sm text-[var(--text-primary)]">Pre-cache all library images</div>
-                  <div className="text-xs text-[var(--text-secondary)]">Download high-res posters for entire watchlist</div>
+                  <div className="font-bold text-sm text-[var(--text-primary)]">Pre-cache Watchlist &amp; Custom Lists</div>
+                  <div className="text-xs text-[var(--text-secondary)]">
+                    Download posters &amp; backdrops only for Watchlist and Custom Lists (excludes recommendations &amp; similar titles)
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -2271,16 +2717,28 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
               <>
                 <SettingsSectionPill icon={<History className="w-3.5 h-3.5" />} label="Release Notes & Archive" />
                 <div className="bg-[var(--bg-surface-card)] rounded-3xl border border-[var(--border-subtle)] shadow-2xs overflow-hidden p-5 sm:p-6 space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
                   <div className="flex items-center gap-2.5">
                     <Sparkles className="w-4 h-4 text-[var(--accent-primary)]" />
                     <span className="font-extrabold text-sm text-[var(--text-primary)]">
                       Changelog & Version Notes
                     </span>
                   </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[var(--accent-primary)] text-[var(--bg-primary)] text-xs font-extrabold">
-                    {CHANGELOG_VERSIONS[0].version} (Latest)
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <a
+                      href="https://ehsaan.odoo.com/support"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Open Support (ehsaan.odoo.com/support)"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--chip-bg)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)] text-xs font-bold transition active:scale-95"
+                    >
+                      <span>Support</span>
+                      <ExternalLink className="w-3 h-3 text-[var(--accent-primary)]" />
+                    </a>
+                    <span className="px-2.5 py-0.5 rounded-full bg-[var(--accent-primary)] text-[var(--bg-primary)] text-xs font-extrabold">
+                      {CHANGELOG_VERSIONS[0].version} (Latest)
+                    </span>
+                  </div>
                 </div>
 
                 <div className="p-4 sm:p-5 rounded-2xl bg-[var(--bg-card-olive)] text-[var(--text-card-olive)] space-y-3 shadow-2xs border border-[var(--border-subtle)]">
@@ -2314,7 +2772,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                       <span>{isOlderVersionsExpanded ? 'Hide Historical Versions' : `Explore Historical Archive (${CHANGELOG_VERSIONS.length - 1} Releases: ${CHANGELOG_VERSIONS[1]?.version || 'v2.1.2'} – ${CHANGELOG_VERSIONS[CHANGELOG_VERSIONS.length - 1]?.version || 'v2.0.0'})`}</span>
                     </div>
                     <div className="w-7 h-7 rounded-full bg-[var(--bg-card-yellow)] flex items-center justify-center border border-black/10">
-                      <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-300 ${isOlderVersionsExpanded ? 'rotate-180' : ''}`} />
+                      <ChevronDown className={`w-3.5 h-3.5 mono-accent-deep-red-on-card-yellow transition-transform duration-300 ${isOlderVersionsExpanded ? 'rotate-180' : ''}`} />
                     </div>
                   </button>
                 </div>
@@ -2342,6 +2800,22 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                     ))}
                   </div>
                 )}
+
+                {/* Minimal Support Footer Button inside Changelog Section */}
+                <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3">
+                  <span className="text-xs text-[var(--text-secondary)] font-medium">
+                    Need help, bug report, or feedback?
+                  </span>
+                  <a
+                    href="https://ehsaan.odoo.com/support"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--chip-bg)] hover:bg-[var(--accent-primary)] hover:text-[var(--bg-primary)] text-[var(--text-primary)] border border-[var(--border-subtle)] text-xs font-bold transition active:scale-95 shrink-0"
+                  >
+                    <span>Support · ehsaan.odoo.com/support</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
                 </div>
               </>
             )}
@@ -2932,19 +3406,19 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                 <span>How to Get a Free Google Gemini API Key</span>
               </div>
               <ol className="list-decimal list-inside space-y-1.5 text-xs text-[var(--text-secondary)] leading-relaxed pl-1">
-                <li>Visit Google AI Studio with your Google Account.</li>
+                <li>Open the official Google Gemini API key page.</li>
                 <li>Click <strong className="text-[var(--text-primary)]">"Get API key"</strong> or <strong className="text-[var(--text-primary)]">"Create API key"</strong>.</li>
                 <li>Copy your generated key string (starts with <code className="font-mono text-[11px] bg-[var(--chip-bg)] px-1 rounded">AIzaSy...</code>).</li>
                 <li>Paste it in the field above and tap <strong className="text-[var(--text-primary)]">Save API Key</strong>.</li>
               </ol>
               <div className="pt-2">
                 <a
-                  href="https://aistudio.google.com/app/apikey"
+                  href="https://ai.google.dev/gemini-api/docs/api-key"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--chip-bg)] hover:bg-[var(--border-subtle)]/40 text-[var(--accent-primary)] text-xs font-bold border border-[var(--border-subtle)] transition active:scale-95"
                 >
-                  <span>Open Google AI Studio</span>
+                  <span>Open Gemini API key guide</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
@@ -3300,15 +3774,15 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                   <History className="w-5 h-5 text-[var(--accent-primary)] group-hover:rotate-12 transition-transform shrink-0" />
                   <div>
                     <div className="font-bold text-sm text-[var(--text-primary)]">Changelog & Version Notes</div>
-                    <div className="text-xs text-[var(--text-secondary)]">View latest {CHANGELOG_VERSIONS[0]?.version || 'v2.4.1'} updates & historical archive</div>
+                    <div className="text-xs text-[var(--text-secondary)]">View latest {CHANGELOG_VERSIONS[0]?.version || 'v2.4.8'} updates & historical archive</div>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-[var(--text-secondary)] group-hover:translate-x-0.5 transition-transform" />
+                <ChevronRight className="w-4 h-4 text-[var(--text-secondary)] mono-accent-deep-red group-hover:translate-x-0.5 transition-transform" />
               </button>
 
               <button
                 type="button"
-                onClick={onOpenLicense || (() => window.open('https://github.com/ehsaanullah0/ehsaanplay/blob/main/LICENSE', '_blank'))}
+                onClick={onOpenLicense}
                 className="w-full p-4 sm:p-5 flex items-center justify-between hover:bg-[var(--bg-surface-elevated)] transition group text-left cursor-pointer"
               >
                 <div className="flex items-center gap-3">
@@ -3320,7 +3794,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                 </div>
                 <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--accent-primary)] group-hover:translate-x-0.5 transition-transform">
                   <span>View Terms</span>
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="w-4 h-4 mono-accent-deep-red" />
                 </div>
               </button>
             </div>
@@ -3541,7 +4015,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                             </div>
                           </div>
                           <div className="w-8 h-8 rounded-full bg-[var(--bg-card-yellow)] text-[var(--text-card-yellow)] flex items-center justify-center shrink-0 shadow-2xs border border-[var(--border-subtle)] group-hover:scale-110 transition-transform">
-                            <ChevronRight className="w-4 h-4 stroke-[2.5]" />
+                            <ChevronRight className="w-4 h-4 stroke-[2.5] mono-accent-deep-red-on-card-yellow" />
                           </div>
                         </button>
                       ))}
@@ -3562,7 +4036,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                 aria-label="Back to settings"
                 className="w-10 h-10 rounded-full bg-[var(--chip-bg)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] flex items-center justify-center transition active:scale-95 border border-[var(--border-subtle)] shadow-2xs shrink-0"
               >
-                <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
+                <ArrowLeft className="w-5 h-5 stroke-[2.5] mono-accent-deep-red" />
               </button>
               <div>
                 <h2 className="text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
@@ -3600,7 +4074,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                 aria-label="Expand sidebar"
                 className="w-10 h-10 rounded-2xl bg-[var(--chip-bg)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)] flex items-center justify-center transition-all active:scale-95 shadow-2xs hover:scale-105 cursor-pointer group"
               >
-                <ChevronRight className="w-4 h-4 stroke-[2.5] text-[var(--accent-primary)] group-hover:translate-x-0.5 transition-transform" />
+                <ChevronRight className="w-4 h-4 stroke-[2.5] text-[var(--accent-primary)] mono-accent-deep-red group-hover:translate-x-0.5 transition-transform" />
               </button>
               <span className="text-[10px] font-black uppercase tracking-wider text-[var(--text-secondary)]">
                 Menu
@@ -3627,7 +4101,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                 aria-label="Collapse sidebar"
                 className="w-8 h-8 rounded-full bg-[var(--chip-bg)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)] flex items-center justify-center transition-all active:scale-95 shadow-2xs hover:scale-105 shrink-0 mt-1 cursor-pointer group"
               >
-                <ChevronLeft className="w-4 h-4 stroke-[2.5] text-[var(--text-secondary)] group-hover:text-[var(--accent-primary)] group-hover:-translate-x-0.5 transition-all" />
+                <ChevronLeft className="w-4 h-4 stroke-[2.5] text-[var(--text-secondary)] mono-accent-deep-red group-hover:text-[var(--accent-primary)] group-hover:-translate-x-0.5 transition-all" />
               </button>
             </div>
           )}
@@ -3666,7 +4140,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
 
                           {/* Active side pill indicator */}
                           {isSelected && (
-                            <span className="absolute -left-1 w-1 h-5 rounded-full bg-[var(--accent-primary)] shadow-xs" />
+                            <span className="mono-accent-deep-red-bg absolute -left-1 w-1 h-5 rounded-full bg-[var(--accent-primary)] shadow-xs" />
                           )}
                         </button>
                       );
@@ -3724,7 +4198,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                                   : 'bg-[var(--bg-card-yellow)] text-[var(--text-card-yellow)] opacity-85 group-hover:opacity-100 group-hover:scale-105 border border-[var(--border-subtle)]'
                               }`}
                             >
-                              <ChevronRight className="w-3.5 h-3.5 stroke-[2.5]" />
+                              <ChevronRight className="w-3.5 h-3.5 stroke-[2.5] mono-accent-deep-red-on-card-yellow" />
                             </div>
                           </button>
                         );
@@ -3750,7 +4224,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                   aria-label="Expand sidebar"
                   className="w-8 h-8 rounded-full bg-[var(--chip-bg)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] flex items-center justify-center transition-all active:scale-95 shadow-2xs hover:scale-105 cursor-pointer shrink-0 group"
                 >
-                  <ChevronRight className="w-4 h-4 stroke-[2.5] text-[var(--accent-primary)] group-hover:translate-x-0.5 transition-transform" />
+                  <ChevronRight className="w-4 h-4 stroke-[2.5] text-[var(--accent-primary)] mono-accent-deep-red group-hover:translate-x-0.5 transition-transform" />
                 </button>
               )}
               <div>

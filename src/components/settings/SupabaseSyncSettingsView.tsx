@@ -571,6 +571,43 @@ export const SupabaseSyncSettingsView: React.FC<SupabaseSyncSettingsViewProps> =
         </div>
       </div>
 
+      {/* Complete Step-by-Step Setup Guide Accordion (Top of Database Section) */}
+      <div className="bg-[var(--bg-surface-card)] rounded-3xl border border-[var(--border-subtle)] overflow-hidden shadow-2xs">
+        <button
+          type="button"
+          onClick={() => setIsGuideOpen(!isGuideOpen)}
+          className="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-3 hover:bg-[var(--chip-bg)]/50 transition cursor-pointer"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] flex items-center justify-center shrink-0">
+              <FileCode className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h4 className="text-sm font-black text-[var(--text-primary)]">
+                Supabase Setup Guide & SQL Migration
+              </h4>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Step-by-step instructions: create project, copy schema SQL, and link devices.
+              </p>
+            </div>
+          </div>
+          <div className="p-1 rounded-full bg-[var(--chip-bg)] text-[var(--text-secondary)] shrink-0">
+            {isGuideOpen ? <ChevronUp className="w-4 h-4 mono-accent-deep-red" /> : <ChevronDown className="w-4 h-4 mono-accent-deep-red" />}
+          </div>
+        </button>
+
+        {isGuideOpen && (
+          <div className="px-4 sm:px-6 pb-6 border-t border-[var(--border-subtle)]">
+            <SupabaseSetupGuide
+              onCopySql={handleCopySql}
+              isSqlCopied={isSqlCopied}
+              onTestConnection={isSaved ? handleTestConnection : undefined}
+              isVerifying={isVerifying}
+            />
+          </div>
+        )}
+      </div>
+
       {/* Database Credentials Form */}
       <div className="bg-[var(--bg-surface-card)] rounded-3xl border border-[var(--border-subtle)] p-5 sm:p-6 shadow-2xs space-y-5">
         <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
@@ -784,43 +821,6 @@ export const SupabaseSyncSettingsView: React.FC<SupabaseSyncSettingsViewProps> =
           }}
         />
       )}
-
-      {/* Complete Step-by-Step Setup Guide Accordion */}
-      <div className="bg-[var(--bg-surface-card)] rounded-3xl border border-[var(--border-subtle)] overflow-hidden shadow-2xs">
-        <button
-          type="button"
-          onClick={() => setIsGuideOpen(!isGuideOpen)}
-          className="w-full p-5 sm:p-6 text-left flex items-center justify-between hover:bg-[var(--chip-bg)]/50 transition cursor-pointer"
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] flex items-center justify-center shrink-0">
-              <FileCode className="w-5 h-5" />
-            </div>
-            <div>
-              <h4 className="text-sm font-black text-[var(--text-primary)]">
-                Supabase Setup Guide & SQL Migration
-              </h4>
-              <p className="text-xs text-[var(--text-secondary)]">
-                Step-by-step instructions: create project, copy schema SQL, and link devices.
-              </p>
-            </div>
-          </div>
-          <div className="p-1 rounded-full bg-[var(--chip-bg)] text-[var(--text-secondary)]">
-            {isGuideOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-          </div>
-        </button>
-
-        {isGuideOpen && (
-          <div className="px-4 sm:px-6 pb-6 border-t border-[var(--border-subtle)]">
-            <SupabaseSetupGuide
-              onCopySql={handleCopySql}
-              isSqlCopied={isSqlCopied}
-              onTestConnection={isSaved ? handleTestConnection : undefined}
-              isVerifying={isVerifying}
-            />
-          </div>
-        )}
-      </div>
 
       {/* Cloud Account Panel (Supabase Auth) */}
       {isSaved && (

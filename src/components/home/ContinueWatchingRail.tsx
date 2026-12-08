@@ -49,7 +49,7 @@ export const ContinueWatchingRail: React.FC<ContinueWatchingRailProps> = React.m
                   onSelectMedia(item);
                 }
               }}
-              className="group relative flex-none w-[280px] sm:w-[320px] text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] rounded-2xl select-none bg-[var(--bg-card-yellow)] text-[var(--text-card-yellow)] p-3.5 sm:p-4 shadow-xs hover:shadow-md transition-all active:scale-[0.99] border border-[var(--border-subtle)] flex items-center gap-3.5 sm:gap-4"
+              className="continue-watching-card group relative flex-none w-[280px] sm:w-[320px] text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] rounded-2xl select-none bg-[var(--bg-card-yellow)] text-[var(--text-card-yellow)] p-3.5 sm:p-4 shadow-xs hover:shadow-md transition-all active:scale-[0.99] border border-[var(--border-subtle)] flex items-center gap-3.5 sm:gap-4"
             >
               {/* Album / Poster Image on Left */}
               <div className="relative w-16 h-24 sm:w-20 sm:h-28 rounded-xl overflow-hidden bg-black/15 shadow-2xs flex-none">
@@ -82,7 +82,7 @@ export const ContinueWatchingRail: React.FC<ContinueWatchingRailProps> = React.m
 
                 {/* Adaptive Progress Bar */}
                 <div className="mt-3">
-                  <div className="w-full h-2 rounded-full bg-black/20 overflow-hidden">
+                  <div className="continue-watching-track w-full h-2 rounded-full bg-black/20 overflow-hidden">
                     <div
                       className="h-full bg-[var(--text-card-yellow)] rounded-full transition-all duration-300"
                       style={{ width: `${progress}%` }}
@@ -101,7 +101,7 @@ export const ContinueWatchingRail: React.FC<ContinueWatchingRailProps> = React.m
                   }}
                   aria-label="Remove from Continue Watching"
                   title="Remove from Continue Watching"
-                  className="absolute top-2.5 right-2.5 z-20 w-6 h-6 rounded-full hover:bg-black/15 text-[var(--text-card-yellow)] flex items-center justify-center transition active:scale-90"
+                  className="continue-watching-dismiss absolute top-2.5 right-2.5 z-20 w-6 h-6 rounded-full hover:bg-black/15 text-[var(--text-card-yellow)] flex items-center justify-center transition active:scale-90"
                 >
                   <X className="w-3.5 h-3.5 stroke-[2.5]" />
                 </button>

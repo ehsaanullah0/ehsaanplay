@@ -14,6 +14,7 @@ import { MoviePoster } from '../common/MoviePoster';
 import { StickerEmptyWatchlist } from '../common/ExpressiveStickers';
 import { useRegisterBackAction } from '../../contexts/BackNavigationContext';
 import { FilterSheet } from './FilterSheet';
+import { CURATED_OMDB_RECOMMENDATIONS } from '../../data/curatedCatalog';
 import { RandomModal } from './RandomModal';
 import {
   SlidersHorizontal,
@@ -50,6 +51,47 @@ interface WatchlistViewProps {
   onRemoveItemFromList?: (listId: string, mediaId: string) => void;
   onCreateList?: (title: string, description?: string, colorTag?: string) => CustomList | void;
 }
+
+const GRID_COLS_CLASS_MAP: Record<number, string> = {
+  1: 'grid-cols-1',
+  2: 'grid-cols-2',
+  3: 'grid-cols-3',
+  4: 'grid-cols-4',
+  5: 'grid-cols-5',
+  6: 'grid-cols-6',
+  7: 'grid-cols-7',
+  8: 'grid-cols-8',
+};
+
+const CARD_SIZE_WIDTH_CLASS_MAP: Record<number, string> = {
+  60: 'w-[60%] mx-auto',
+  65: 'w-[65%] mx-auto',
+  70: 'w-[70%] mx-auto',
+  75: 'w-[75%] mx-auto',
+  80: 'w-[80%] mx-auto',
+  85: 'w-[85%] mx-auto',
+  90: 'w-[90%] mx-auto',
+  95: 'w-[95%] mx-auto',
+  100: 'w-full',
+  105: 'w-full',
+  110: 'w-full',
+  115: 'w-full',
+  120: 'w-full',
+};
+
+const CONTAINER_MAX_WIDTH_CLASS_MAP: Record<number, string> = {
+  105: 'max-w-[1360px]',
+  110: 'max-w-[1440px]',
+  115: 'max-w-[1560px]',
+  120: 'max-w-[1680px]',
+};
+
+const GRID_EXPANDED_GAP_CLASS_MAP: Record<number, string> = {
+  105: '-mx-1 sm:-mx-2 gap-3 sm:gap-4',
+  110: '-mx-2 sm:-mx-3 gap-2.5 sm:gap-3',
+  115: '-mx-2.5 sm:-mx-4 gap-2 sm:gap-2.5',
+  120: '-mx-3 sm:-mx-5 gap-1.5 sm:gap-2',
+};
 
 const DEFAULT_FILTERS: FilterState = {
   type: 'all',
@@ -102,6 +144,11 @@ export const WatchlistView: React.FC<WatchlistViewProps> = React.memo(({
   const [isBatchModeActive, setIsBatchModeActive] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   useRegisterBackAction(isShareModalOpen, () => setIsShareModalOpen(false), 25);
+
+  const rawCardSize = settings?.tweaks?.watchlistCardSize ?? 100;
+  const watchlistCardSize = Math.min(120, Math.max(60, Math.round(rawCardSize / 5) * 5));
+  const rawCardsPerRow = settings?.tweaks?.watchlistCardsPerRow ?? 0;
+  const watchlistCardsPerRow = rawCardsPerRow >= 1 && rawCardsPerRow <= 8 ? Math.round(rawCardsPerRow) : 0;
   const [actionToast, setActionToast] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -415,14 +462,23 @@ export const WatchlistView: React.FC<WatchlistViewProps> = React.memo(({
     return unique;
   }, [mediaItems, resolvedStateMap, filters]);
 
-  // Handle Random Pick (strictly excludes watched titles)
+  // Handle Random Pick (strictly excludes watched titles, falls back to library or curated catalog if filter is empty)
   const handleTriggerRandom = () => {
-    const sourceItems = filteredItems.length > 0 ? filteredItems : mediaItems;
+    const sourceItems =
+      filteredItems.length > 0
+        ? filteredItems
+        : mediaItems.length > 0
+        ? mediaItems
+        : CURATED_OMDB_RECOMMENDATIONS;
     const unwatched = sourceItems.filter(i => !resolveStateForMediaItem(i, userStates)?.isWatched);
-    const targetPool = unwatched.length > 0 ? unwatched : sourceItems;
-    if (targetPool.length === 0) return;
-    const validPool = targetPool.filter(i => Boolean(i.posterUrl && i.posterUrl !== 'N/A' && i.posterUrl.trim() !== ''));
-    const pool = validPool.length > 0 ? validPool : targetPool;
+    const targetPool =
+      unwatched.length > 0
+        ? unwatched
+        : CURATED_OMDB_RECOMMENDATIONS.filter(i => !resolveStateForMediaItem(i, userStates)?.isWatched);
+    const finalPool = targetPool.length > 0 ? targetPool : sourceItems;
+    if (finalPool.length === 0) return;
+    const validPool = finalPool.filter(i => Boolean(i.posterUrl && i.posterUrl !== 'N/A' && i.posterUrl.trim() !== ''));
+    const pool = validPool.length > 0 ? validPool : finalPool;
     const randomIndex = Math.floor(Math.random() * pool.length);
     setRandomItem(pool[randomIndex]);
     setIsRandomModalOpen(true);
@@ -437,7 +493,7 @@ export const WatchlistView: React.FC<WatchlistViewProps> = React.memo(({
     filters.searchQuery.length > 0;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 pb-28 md:pb-16">
+    <div className={`${CONTAINER_MAX_WIDTH_CLASS_MAP[watchlistCardSize] || 'max-w-7xl'} mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 pb-28 md:pb-16`}>
       {/* Header & Controls Bar */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
         <div>
@@ -547,9 +603,9 @@ export const WatchlistView: React.FC<WatchlistViewProps> = React.memo(({
 
           {/* Random Pick Button (In Secondary Theme Color / IMDb Yellow in Mint) */}
           <button
+            type="button"
             onClick={handleTriggerRandom}
-            disabled={filteredItems.length === 0}
-            className="random-pick-btn flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--accent-secondary)] text-[var(--accent-secondary-text)] text-xs font-bold hover:opacity-90 disabled:opacity-50 transition active:scale-95 shadow-xs border border-[var(--border-subtle)]"
+            className="random-pick-btn flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--accent-secondary)] text-[var(--accent-secondary-text)] text-xs font-bold hover:opacity-90 transition active:scale-95 shadow-xs border border-[var(--border-subtle)] cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5 text-[var(--accent-secondary-text)] ui-sparkle-alive" />
             <span>Random Pick</span>
@@ -557,6 +613,7 @@ export const WatchlistView: React.FC<WatchlistViewProps> = React.memo(({
 
           {/* Filter Modal Trigger */}
           <button
+            type="button"
             onClick={() => setIsFilterSheetOpen(true)}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black transition shadow-xs ${
               hasActiveFilters
@@ -732,12 +789,31 @@ export const WatchlistView: React.FC<WatchlistViewProps> = React.memo(({
             })}
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
+          <div
+            className={`grid ${
+              watchlistCardsPerRow > 0
+                ? GRID_COLS_CLASS_MAP[watchlistCardsPerRow]
+                : watchlistCardSize >= 115
+                ? 'grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'
+                : watchlistCardSize >= 105
+                ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'
+                : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
+            } ${
+              GRID_EXPANDED_GAP_CLASS_MAP[watchlistCardSize] ||
+              ((watchlistCardsPerRow >= 6 || watchlistCardSize <= 75)
+                ? 'gap-2.5 sm:gap-3.5'
+                : 'gap-4 sm:gap-6')
+            }`}
+          >
             {filteredItems.map(item => (
-              <div key={item.id} className="cv-auto">
+              <div
+                key={item.id}
+                className={`cv-auto ${CARD_SIZE_WIDTH_CLASS_MAP[watchlistCardSize] || 'w-full'}`}
+              >
                 <MoviePoster
                   item={item}
                   userState={resolvedStateMap.get(item.id)}
+                  compact={watchlistCardsPerRow >= 7 && watchlistCardSize <= 70}
                   onClick={() => {
                     if (isSelectionModeActive) {
                       handleToggleItemSelection(item.id);
@@ -769,7 +845,7 @@ export const WatchlistView: React.FC<WatchlistViewProps> = React.memo(({
       ) : (
         /* Material Expressive Empty State */
         <div className="flex flex-col items-center justify-center py-14 sm:py-20 px-4 text-center max-w-sm mx-auto select-none">
-          <StickerEmptyWatchlist className="w-44 h-36 sm:w-52 sm:h-40 mb-3" />
+          <StickerEmptyWatchlist className="w-56 h-44 sm:w-72 sm:h-56 mb-4" />
           <h3 className="text-xl font-bold text-[var(--text-primary)] tracking-tight">
             Your watchlist is empty.
           </h3>

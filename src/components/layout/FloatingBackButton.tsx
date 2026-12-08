@@ -103,7 +103,7 @@ export const FloatingBackButton: React.FC<FloatingBackButtonProps> = React.memo(
         </svg>
 
         {/* Crisp Back Arrow */}
-        <ArrowLeft className="relative z-10 w-5 h-5 stroke-[2.5] text-[var(--text-nav-inactive)] transition-transform duration-200 group-hover:-translate-x-0.5" />
+        <ArrowLeft className="relative z-10 w-5 h-5 stroke-[2.5] text-[var(--text-nav-inactive)] mono-accent-deep-red transition-transform duration-200 group-hover:-translate-x-0.5" />
       </button>
     </div>
   );

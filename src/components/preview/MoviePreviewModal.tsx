@@ -18,8 +18,10 @@ import { PosterAmbientGlow } from './PosterAmbientGlow';
 import { StarRating } from '../common/StarRating';
 import { StreamingBrandIcon } from '../common/StreamingBrandIcon';
 import { CastCrewDetailModal, SelectedPersonInfo } from '../common/CastCrewDetailModal';
+import { StickerOnlineOnlyRecommendations } from '../common/ExpressiveStickers';
 import { openStreamingPlatform } from '../../services/streamingDirectUrls';
 import { useRegisterBackAction } from '../../contexts/BackNavigationContext';
+import { useOnlineStatus } from '../../hooks/usePWAInstall';
 import {
   getCachedSimilarTitles,
   getSimilarTitlesForMedia,
@@ -59,6 +61,9 @@ import {
   CheckCircle2,
   Moon,
   ExternalLink,
+  LayoutGrid,
+  StretchHorizontal,
+  WifiOff,
 } from 'lucide-react';
 
 export type PreviewCardId =
@@ -80,6 +85,12 @@ export interface PreviewCardItem {
 }
 
 const DEFAULT_CARD_SECTIONS: PreviewCardItem[] = [
+  {
+    id: 'production',
+    label: 'Title & Production Details',
+    description: 'Most loved episode, length, release date, cast/crew & studio info',
+    visible: true,
+  },
   {
     id: 'journal',
     label: 'Personal Rating',
@@ -117,12 +128,6 @@ const DEFAULT_CARD_SECTIONS: PreviewCardItem[] = [
     visible: true,
   },
   {
-    id: 'production',
-    label: 'Title & Production Details',
-    description: 'Most loved episode, length, release date, cast/crew & studio info',
-    visible: true,
-  },
-  {
     id: 'where_to_watch',
     label: 'Where to Watch',
     description: 'Streaming providers, rent, and purchase availability',
@@ -144,6 +149,7 @@ export interface HeroCustomizerConfig {
   showTitleBackgroundCard: boolean;
   showTaglineQuote: boolean;
   showGenrePills: boolean;
+  genrePillsLocation?: 'hero' | 'production';
   showMatchScore: boolean;
   showRatingBadge: boolean;
   showHDQualityBadge: boolean;
@@ -165,21 +171,48 @@ const DEFAULT_HERO_CUSTOMIZER: HeroCustomizerConfig = {
   showTitleBackgroundCard: false,
   showTaglineQuote: true,
   showGenrePills: true,
+  genrePillsLocation: 'hero',
   showMatchScore: false,
   showRatingBadge: true,
   showHDQualityBadge: false,
   showWatchTrailerButton: true,
-  showSynopsisInHero: false,
+  showSynopsisInHero: true,
   showStreamingProviders: false,
   showWatchlistButton: true,
   showWatchedButton: true,
   showFavoriteButton: true,
   showAddToListButton: true,
-  buttonDisplayMode: 'full',
+  buttonDisplayMode: 'icon',
 };
 
 const PREVIEW_SECTIONS_STORAGE_KEY = 'ehsaan_preview_cards_order_v2';
 const HERO_CUSTOMIZER_STORAGE_KEY = 'ehsaan_hero_customizer_v1';
+
+const PREVIEW_TITLE_CARD_WIDTH_MAP: Record<number, string> = {
+  80: 'w-40 xs:w-44 sm:w-52 md:w-60 lg:w-68',
+  90: 'w-44 xs:w-48 sm:w-56 md:w-68 lg:w-76',
+  100: 'w-48 xs:w-56 sm:w-64 md:w-76 lg:w-84',
+  110: 'w-52 xs:w-60 sm:w-72 md:w-84 lg:w-92',
+  120: 'w-56 xs:w-64 sm:w-80 md:w-92 lg:w-[25rem]',
+  130: 'w-64 xs:w-72 sm:w-[22rem] md:w-[25rem] lg:w-[27rem]',
+  140: 'w-72 xs:w-80 sm:w-96 md:w-[27rem] lg:w-[30rem]',
+};
+
+const PREVIEW_CARD_SIZE_TRACK_FILL_MAP: Record<number, string> = {
+  80: 'w-[0%]',
+  90: 'w-[16.6667%]',
+  100: 'w-[33.3333%]',
+  110: 'w-[50%]',
+  120: 'w-[66.6667%]',
+  130: 'w-[83.3333%]',
+  140: 'w-full',
+};
+
+const normalizePreviewTitleCardSize = (size?: number): number => {
+  if (typeof size !== 'number' || Number.isNaN(size)) return 100;
+  const clamped = Math.max(80, Math.min(140, size));
+  return Math.round(clamped / 10) * 10;
+};
 
 interface MoviePreviewModalProps {
   item: MediaItem | null;
@@ -217,6 +250,10 @@ interface MoviePreviewModalProps {
   onChangePosterGlowContrast?: (contrast: number) => void;
   showPosterCard?: boolean;
   onToggleShowPosterCard?: (show: boolean) => void;
+  titleCardSize?: number;
+  onChangeTitleCardSize?: (size: number) => void;
+  similarTitlesLayout?: 'horizontal' | 'vertical';
+  onChangeSimilarTitlesLayout?: (layout: 'horizontal' | 'vertical') => void;
 }
 
 export interface PreviewHistoryEntry {
@@ -260,6 +297,10 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
   onChangePosterGlowContrast,
   showPosterCard,
   onToggleShowPosterCard,
+  titleCardSize,
+  onChangeTitleCardSize,
+  similarTitlesLayout,
+  onChangeSimilarTitlesLayout,
 }) => {
   const [item, setItem] = useState<MediaItem | null>(initialItem);
   const [isPlayingTrailer, setIsPlayingTrailer] = useState(false);
@@ -277,6 +318,8 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
   const [isTitleCopied, setIsTitleCopied] = useState(false);
   const titleCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [similarTitles, setSimilarTitles] = useState<MediaItem[]>([]);
+  const isOnline = useOnlineStatus();
+  const isOfflineRestricted = !isOnline;
 
   useEffect(() => {
     setIsTitleCopied(false);
@@ -663,6 +706,7 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
   const [heroCustomizer, setHeroCustomizer] = useState<HeroCustomizerConfig>(() => {
     const isMobileOrTablet = typeof window !== 'undefined' ? window.innerWidth < 1024 : false;
     const defaultArtOn = !isMobileOrTablet;
+    const settingsButtonMode = loadUserSettings().previewButtonFormat === 'full' ? 'full' : 'icon';
     try {
       const saved = localStorage.getItem(HERO_CUSTOMIZER_STORAGE_KEY);
       if (saved) {
@@ -670,13 +714,14 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
         return {
           ...DEFAULT_HERO_CUSTOMIZER,
           artOn: parsed.artOn !== undefined ? parsed.artOn : defaultArtOn,
+          buttonDisplayMode: parsed.buttonDisplayMode ?? settingsButtonMode,
           ...parsed,
         };
       }
     } catch {
       // ignore
     }
-    return { ...DEFAULT_HERO_CUSTOMIZER, artOn: defaultArtOn };
+    return { ...DEFAULT_HERO_CUSTOMIZER, artOn: defaultArtOn, buttonDisplayMode: settingsButtonMode };
   });
 
   const updateHeroCustomizer = (partial: Partial<HeroCustomizerConfig>) => {
@@ -684,6 +729,16 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
       const updated = { ...prev, ...partial };
       try {
         localStorage.setItem(HERO_CUSTOMIZER_STORAGE_KEY, JSON.stringify(updated));
+        if (partial.buttonDisplayMode) {
+          const desiredFormat = partial.buttonDisplayMode === 'icon' ? 'icon-only' : 'full';
+          const currentSettings = loadUserSettings();
+          if (currentSettings.previewButtonFormat !== desiredFormat) {
+            saveUserSettings({
+              ...currentSettings,
+              previewButtonFormat: desiredFormat,
+            });
+          }
+        }
       } catch {
         // ignore
       }
@@ -707,6 +762,14 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
       ? tweaks?.previewShowPosterCardDesktop === true
       : tweaks?.previewShowPosterCard !== false;
   });
+  const [localTitleCardSize, setLocalTitleCardSize] = useState<number>(() => {
+    if (typeof titleCardSize === 'number') return normalizePreviewTitleCardSize(titleCardSize);
+    return normalizePreviewTitleCardSize(loadUserSettings().tweaks?.previewTitleCardSize);
+  });
+  const [localSimilarTitlesLayout, setLocalSimilarTitlesLayout] = useState<'horizontal' | 'vertical'>(() => {
+    if (similarTitlesLayout === 'horizontal' || similarTitlesLayout === 'vertical') return similarTitlesLayout;
+    return loadUserSettings().tweaks?.similarTitlesLayout === 'horizontal' ? 'horizontal' : 'vertical';
+  });
 
   useEffect(() => {
     if (typeof posterGlowEnabled === 'boolean') {
@@ -727,6 +790,18 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
   }, [showPosterCard]);
 
   useEffect(() => {
+    if (typeof titleCardSize === 'number') {
+      setLocalTitleCardSize(normalizePreviewTitleCardSize(titleCardSize));
+    }
+  }, [titleCardSize]);
+
+  useEffect(() => {
+    if (similarTitlesLayout === 'horizontal' || similarTitlesLayout === 'vertical') {
+      setLocalSimilarTitlesLayout(similarTitlesLayout);
+    }
+  }, [similarTitlesLayout]);
+
+  useEffect(() => {
     const syncFromSettings = () => {
       const settings = loadUserSettings();
       setLocalPosterGlow(settings.tweaks?.previewPosterGlow !== false);
@@ -736,6 +811,14 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
           ? settings.tweaks?.previewShowPosterCardDesktop === true
           : settings.tweaks?.previewShowPosterCard !== false
       );
+      setLocalTitleCardSize(normalizePreviewTitleCardSize(settings.tweaks?.previewTitleCardSize));
+      setLocalSimilarTitlesLayout(
+        settings.tweaks?.similarTitlesLayout === 'horizontal' ? 'horizontal' : 'vertical'
+      );
+      if (settings.previewButtonFormat) {
+        const syncedMode: 'full' | 'icon' = settings.previewButtonFormat === 'full' ? 'full' : 'icon';
+        setHeroCustomizer(prev => (prev.buttonDisplayMode === syncedMode ? prev : { ...prev, buttonDisplayMode: syncedMode }));
+      }
     };
     syncFromSettings();
     window.addEventListener('ehsaan:settings-change', syncFromSettings);
@@ -746,6 +829,11 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
   const effectivePosterGlowContrast =
     typeof posterGlowContrast === 'number' ? posterGlowContrast : localPosterGlowContrast;
   const isPosterCardVisible = typeof showPosterCard === 'boolean' ? showPosterCard : localShowPosterCard;
+  const effectiveTitleCardSize = normalizePreviewTitleCardSize(
+    typeof titleCardSize === 'number' ? titleCardSize : localTitleCardSize
+  );
+  const effectiveSimilarTitlesLayout: 'horizontal' | 'vertical' =
+    (similarTitlesLayout ?? localSimilarTitlesLayout) === 'horizontal' ? 'horizontal' : 'vertical';
 
   const effectiveArtOpacity = isDesktopViewport
     ? (heroCustomizer.desktopOpacity ?? 0.95)
@@ -766,6 +854,24 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
           ...(isDesktopViewport
             ? { previewShowPosterCardDesktop: nextShow }
             : { previewShowPosterCard: nextShow }),
+        },
+      });
+    }
+  };
+
+  const handleChangeTitleCardSize = (nextSize: number) => {
+    const normalized = normalizePreviewTitleCardSize(nextSize);
+    setLocalTitleCardSize(normalized);
+    if (onChangeTitleCardSize) {
+      onChangeTitleCardSize(normalized);
+    } else {
+      const current = loadUserSettings();
+      saveUserSettings({
+        ...current,
+        tweaks: {
+          ...DEFAULT_APP_TWEAKS,
+          ...current.tweaks,
+          previewTitleCardSize: normalized,
         },
       });
     }
@@ -802,6 +908,23 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
           ...DEFAULT_APP_TWEAKS,
           ...current.tweaks,
           previewPosterGlowContrast: clamped,
+        },
+      });
+    }
+  };
+
+  const handleChangeSimilarTitlesLayout = (nextLayout: 'horizontal' | 'vertical') => {
+    setLocalSimilarTitlesLayout(nextLayout);
+    if (onChangeSimilarTitlesLayout) {
+      onChangeSimilarTitlesLayout(nextLayout);
+    } else {
+      const current = loadUserSettings();
+      saveUserSettings({
+        ...current,
+        tweaks: {
+          ...DEFAULT_APP_TWEAKS,
+          ...current.tweaks,
+          similarTitlesLayout: nextLayout,
         },
       });
     }
@@ -981,6 +1104,12 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
       return;
     }
 
+    if (isOfflineRestricted) {
+      setSimilarTitles([]);
+      setIsLoadingSimilar(false);
+      return;
+    }
+
     let cancelled = false;
     const cached = getCachedSimilarTitles(item);
     if (cached && cached.length > 0) {
@@ -1011,7 +1140,7 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, item?.id, item?.tmdbId, item?.imdbId]);
+  }, [isOpen, item?.id, item?.tmdbId, item?.imdbId, isOfflineRestricted]);
 
   const updateSimilarScrollButtons = () => {
     if (similarScrollRafRef.current !== null) return;
@@ -1048,7 +1177,7 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
       window.removeEventListener('resize', updateSimilarScrollButtons);
       observer?.disconnect();
     };
-  }, [similarTitles, isOpen, isSimilarSectionVisible]);
+  }, [similarTitles, isOpen, isSimilarSectionVisible, effectiveSimilarTitlesLayout]);
 
   const handleScrollSimilarRail = (direction: 'left' | 'right') => {
     const el = similarRailRef.current;
@@ -1301,7 +1430,7 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
       ref={modalScrollRef}
       data-theme={forcedDarkThemeAttr}
       data-color-scheme={isDarkPreview ? activeColorScheme : undefined}
-      className="fixed inset-0 z-50 w-full h-full overflow-y-auto animate-window-open flex flex-col transition-colors duration-300 bg-[var(--modal-bg)] text-[var(--text-primary)]"
+      className="fixed inset-0 z-[60] w-full h-full overflow-y-auto animate-window-open flex flex-col transition-colors duration-300 bg-[var(--modal-bg)] text-[var(--text-primary)]"
     >
       
       {/* ========================================================================= */}
@@ -1368,7 +1497,7 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
                   : 'bg-[var(--chip-bg)] text-[var(--text-primary)] hover:bg-[var(--chip-bg)]/80 border-[var(--border-subtle)]'
               }`}
             >
-              <ArrowLeft className={`w-4 h-4 ${isDarkHero ? 'text-white' : 'text-[var(--accent-primary)]'}`} />
+              <ArrowLeft className={`w-4 h-4 ${isDarkHero ? 'text-white mono-accent-deep-red-on-dark' : 'text-[var(--accent-primary)] mono-accent-deep-red'}`} />
               <span className="truncate max-w-[160px] sm:max-w-xs">
                 {previewHistory.length > 0 && previewHistory[previewHistory.length - 1].person
                   ? `Back to ${previewHistory[previewHistory.length - 1].person!.name}`
@@ -1500,7 +1629,7 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
                         title="Hide Customizer"
                         aria-label="Hide Customizer"
                       >
-                        <ChevronUp className="w-4 h-4" />
+                        <ChevronUp className="w-4 h-4 mono-accent-deep-red" />
                       </button>
                     </div>
                   </div>
@@ -1578,6 +1707,62 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
                     >
                       {isPosterCardVisible ? 'SHOW' : 'HIDE'}
                     </button>
+                  </div>
+
+                  {/* Title Card Size Slider (80% to 140%) */}
+                  <div className={`space-y-2 pb-2 pt-1.5 transition-opacity ${isPosterCardVisible ? 'opacity-100' : 'opacity-45'}`}>
+                    <div className="flex items-center justify-between text-xs font-bold text-[var(--text-secondary)]">
+                      <span>Title Card Size</span>
+                      <div className="flex items-center gap-2">
+                        {effectiveTitleCardSize !== 100 && isPosterCardVisible && (
+                          <button
+                            type="button"
+                            onClick={() => handleChangeTitleCardSize(100)}
+                            className="text-[10px] font-bold text-[var(--text-secondary)] hover:text-[var(--accent-primary)] underline"
+                          >
+                            Reset
+                          </button>
+                        )}
+                        <span className="text-[var(--accent-primary)] font-mono font-bold tabular-nums">
+                          {effectiveTitleCardSize}%
+                        </span>
+                      </div>
+                    </div>
+                    <div className="relative h-3 rounded-full bg-[var(--chip-bg)] border border-[var(--border-subtle)] overflow-hidden">
+                      <div
+                        className={`h-full rounded-full bg-[var(--accent-primary)] transition-[width] duration-75 ${
+                          PREVIEW_CARD_SIZE_TRACK_FILL_MAP[effectiveTitleCardSize] || PREVIEW_CARD_SIZE_TRACK_FILL_MAP[100]
+                        }`}
+                      />
+                      <input
+                        type="range"
+                        min="80"
+                        max="140"
+                        step="10"
+                        value={effectiveTitleCardSize}
+                        onChange={(e) => handleChangeTitleCardSize(Number(e.target.value))}
+                        disabled={!isPosterCardVisible}
+                        aria-label="Title image card size"
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed z-10"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[10px] font-semibold text-[var(--text-secondary)]">
+                      {[80, 90, 100, 110, 120, 130, 140].map((step) => (
+                        <button
+                          key={step}
+                          type="button"
+                          disabled={!isPosterCardVisible}
+                          onClick={() => handleChangeTitleCardSize(step)}
+                          className={`px-1 rounded transition disabled:cursor-not-allowed ${
+                            effectiveTitleCardSize === step
+                              ? 'text-[var(--accent-primary)] font-extrabold'
+                              : 'hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {step}%
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   {/* Adaptive Poster Color Glow Toggle */}
@@ -1745,7 +1930,7 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
                         <button
                           onClick={() => updateHeroCustomizer({ buttonDisplayMode: 'full' })}
                           className={`px-3 py-1 rounded-full font-bold transition ${
-                            (heroCustomizer.buttonDisplayMode || 'full') === 'full'
+                            heroCustomizer.buttonDisplayMode === 'full'
                               ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-xs'
                               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                           }`}
@@ -1755,7 +1940,7 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
                         <button
                           onClick={() => updateHeroCustomizer({ buttonDisplayMode: 'icon' })}
                           className={`px-3 py-1 rounded-full font-bold transition ${
-                            heroCustomizer.buttonDisplayMode === 'icon'
+                            (heroCustomizer.buttonDisplayMode || 'icon') === 'icon'
                               ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-xs'
                               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                           }`}
@@ -1864,9 +2049,9 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
                       </button>
                     </div>
 
-                    {/* 3. Genre Pills in Hero */}
+                    {/* 3. Genre Pills Visibility & Placement */}
                     <div className="flex items-center justify-between py-1">
-                      <span className="font-semibold text-[var(--text-primary)]">Genre Pills in Hero</span>
+                      <span className="font-semibold text-[var(--text-primary)]">Genre Pills</span>
                       <button
                         onClick={() => updateHeroCustomizer({ showGenrePills: !heroCustomizer.showGenrePills })}
                         className={`px-3 py-1 rounded-full text-xs font-bold transition ${
@@ -1877,6 +2062,35 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
                       >
                         {heroCustomizer.showGenrePills ? 'Show' : 'Hide'}
                       </button>
+                    </div>
+
+                    {/* 3b. Shift Genre Pills: Hero vs Title & Production Details Card */}
+                    <div className="flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-2xl bg-[var(--chip-bg)] border border-[var(--border-subtle)]">
+                      <span className="font-semibold text-[11px] text-[var(--text-primary)]">Genre Pills Place</span>
+                      <div className="flex items-center gap-1 bg-[var(--bg-surface)] p-0.5 rounded-full text-[11px] shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => updateHeroCustomizer({ genrePillsLocation: 'hero', showGenrePills: true })}
+                          className={`px-2.5 py-1 rounded-full font-bold transition ${
+                            heroCustomizer.showGenrePills && heroCustomizer.genrePillsLocation !== 'production'
+                              ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-xs'
+                              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          Hero
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateHeroCustomizer({ genrePillsLocation: 'production', showGenrePills: true })}
+                          className={`px-2.5 py-1 rounded-full font-bold transition ${
+                            heroCustomizer.showGenrePills && heroCustomizer.genrePillsLocation === 'production'
+                              ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-xs'
+                              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          Details Card
+                        </button>
+                      </div>
                     </div>
 
                     {/* 4. % Match Score */}
@@ -1969,13 +2183,44 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
                       </button>
                     </div>
 
+                    {/* 10. Similar Titles Layout: Horizontal Rail vs Vertical Grid */}
+                    <div className="flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-2xl bg-[var(--chip-bg)] border border-[var(--border-subtle)] mt-1">
+                      <span className="font-semibold text-[11px] text-[var(--text-primary)]">Similar Titles</span>
+                      <div className="flex items-center gap-1 bg-[var(--bg-surface)] p-0.5 rounded-full text-[11px] shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleChangeSimilarTitlesLayout('horizontal')}
+                          className={`px-2.5 py-1 rounded-full font-bold transition flex items-center gap-1 cursor-pointer ${
+                            effectiveSimilarTitlesLayout === 'horizontal'
+                              ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-xs'
+                              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          <StretchHorizontal className="w-3 h-3" />
+                          <span>Horizontal</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleChangeSimilarTitlesLayout('vertical')}
+                          className={`px-2.5 py-1 rounded-full font-bold transition flex items-center gap-1 cursor-pointer ${
+                            effectiveSimilarTitlesLayout !== 'horizontal'
+                              ? 'bg-[var(--accent-primary)] text-[var(--bg-primary)] shadow-xs'
+                              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          <LayoutGrid className="w-3 h-3" />
+                          <span>Vertical</span>
+                        </button>
+                      </div>
+                    </div>
+
                     {/* Hide Customizer Action at Bottom */}
                     <div className="pt-3 border-t border-[var(--border-subtle)] mt-3">
                       <button
                         onClick={() => setShowCustomizer(false)}
                         className="w-full py-2 rounded-2xl bg-[var(--chip-bg)] hover:bg-[var(--accent-primary)] hover:text-[var(--bg-primary)] text-[var(--text-primary)] font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95"
                       >
-                        <ChevronUp className="w-4 h-4" />
+                        <ChevronUp className="w-4 h-4 mono-accent-deep-red" />
                         <span>Hide Customizer</span>
                       </button>
                     </div>
@@ -1999,7 +2244,7 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
               }`}
               title="Rearrange & Customize Cards Order"
             >
-              <Pencil className={`w-4 h-4 ${isDarkHero ? 'text-white' : 'text-[var(--accent-primary)]'}`} />
+              <Pencil className={`w-4 h-4 ${isDarkHero ? 'text-white mono-accent-deep-red-on-dark' : 'text-[var(--accent-primary)] mono-accent-deep-red'}`} />
             </button>
 
             {/* Filled Blood Red Cross Close Button */}
@@ -2055,7 +2300,9 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
                   (appTheme ? appTheme !== 'cream' : (typeof document !== 'undefined' &&
                     document.documentElement.getAttribute('data-theme') !== 'cream'))
                 }
-                className="w-48 xs:w-56 sm:w-64 md:w-76 lg:w-84 flex-none aspect-[2/3] select-none transition-transform duration-300 hover:scale-[1.02] self-start shrink-0"
+                className={`${
+                  PREVIEW_TITLE_CARD_WIDTH_MAP[effectiveTitleCardSize] || PREVIEW_TITLE_CARD_WIDTH_MAP[100]
+                } max-w-full flex-none aspect-[2/3] select-none transition-all duration-300 hover:scale-[1.02] self-start shrink-0`}
               >
                 <div
                   className={`w-full h-full rounded-2xl sm:rounded-3xl overflow-hidden shadow-lg sm:shadow-2xl border ${
@@ -2114,39 +2361,50 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
                 </div>
               )}
 
-              {/* Primary Title + Quick Copy Title Button */}
-              <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
-                <h1 className={`${
-                  !isPosterCardVisible
-                    ? 'text-3xl xs:text-4xl sm:text-5xl md:text-6xl font-black tracking-tight leading-[1.06]'
-                    : 'text-2xl sm:text-3xl md:text-5xl font-black tracking-tight leading-[1.18] sm:leading-[1.12]'
-                } text-left ${
-                  isDarkHero
-                    ? 'text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.55)]'
-                    : 'text-[var(--text-primary)]'
-                }`}>
-                  {item.title}
-                </h1>
-                <button
-                  type="button"
-                  onClick={() => handleCopyTitle(item.title)}
-                  title={isTitleCopied ? 'Title copied!' : 'Copy title'}
-                  aria-label={isTitleCopied ? 'Title copied' : `Copy ${item.title}`}
-                  className={`inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full border transition active:scale-90 cursor-pointer shrink-0 ${
-                    isTitleCopied
-                      ? 'bg-emerald-600 text-white border-emerald-500 shadow-xs'
-                      : isDarkHero
-                      ? 'bg-black/45 hover:bg-black/70 text-white/90 hover:text-white border-white/20 backdrop-blur-xs'
-                      : 'bg-[var(--chip-bg)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-[var(--border-subtle)]'
-                  }`}
-                >
-                  {isTitleCopied ? (
-                    <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.2]" />
-                  )}
-                </button>
-              </div>
+              {/* Primary Title + Quick Copy Title Button (inline with trailing word so it never creates a separate row) */}
+              {(() => {
+                const rawTitle = (item.title || '').trim();
+                const lastSpaceIdx = rawTitle.lastIndexOf(' ');
+                const leadingTitle = lastSpaceIdx > 0 ? rawTitle.slice(0, lastSpaceIdx + 1) : '';
+                const trailingWord = lastSpaceIdx > 0 ? rawTitle.slice(lastSpaceIdx + 1) : rawTitle;
+                return (
+                  <h1
+                    className={`${
+                      !isPosterCardVisible
+                        ? 'text-3xl xs:text-4xl sm:text-5xl md:text-6xl font-black tracking-tight leading-[1.08]'
+                        : 'text-2xl sm:text-3xl md:text-5xl font-black tracking-tight leading-[1.18] sm:leading-[1.12]'
+                    } text-left ${
+                      isDarkHero
+                        ? 'text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.55)]'
+                        : 'text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {leadingTitle}
+                    <span className="inline-flex items-center gap-2 sm:gap-2.5 whitespace-nowrap align-baseline">
+                      <span>{trailingWord}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyTitle(item.title)}
+                        title={isTitleCopied ? 'Title copied!' : 'Copy title'}
+                        aria-label={isTitleCopied ? 'Title copied' : `Copy ${item.title}`}
+                        className={`inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full border transition active:scale-90 cursor-pointer shrink-0 align-middle -translate-y-0.5 ${
+                          isTitleCopied
+                            ? 'bg-emerald-600 text-white border-emerald-500 shadow-xs'
+                            : isDarkHero
+                            ? 'bg-black/45 hover:bg-black/70 text-white/90 hover:text-white border-white/20 backdrop-blur-xs'
+                            : 'bg-[var(--chip-bg)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-[var(--border-subtle)]'
+                        }`}
+                      >
+                        {isTitleCopied ? (
+                          <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.2]" />
+                        )}
+                      </button>
+                    </span>
+                  </h1>
+                );
+              })()}
 
               {/* Tagline Quote */}
               {heroCustomizer.showTaglineQuote && item.tagline && (
@@ -2247,12 +2505,12 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
               </div>
 
               {/* Genre Pills (filled with app theme primary color for crisp contrast & visibility) */}
-              {heroCustomizer.showGenrePills && item.genres && item.genres.length > 0 && (
+              {heroCustomizer.showGenrePills && heroCustomizer.genrePillsLocation !== 'production' && item.genres && item.genres.length > 0 && (
                 <div className="mt-2.5 flex flex-wrap items-center justify-start gap-1.5">
                   {(!isPosterCardVisible ? item.genres.slice(0, 4) : item.genres).map((genre) => (
                     <span
                       key={genre}
-                      className="inline-flex items-center px-3 py-1 rounded-full bg-[var(--accent-primary)] text-[var(--bg-primary)] text-xs font-bold shadow-xs"
+                      className="genre-pill inline-flex items-center px-3 py-1 rounded-full bg-[var(--accent-primary)] text-[var(--bg-primary)] text-xs font-bold shadow-xs"
                     >
                       {genre}
                     </span>
@@ -2305,8 +2563,10 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
                         : 'w-11 h-11 sm:w-auto sm:px-4 sm:py-3 rounded-full text-xs font-bold gap-2'
                     } ${
                       inWatchlist
-                        ? 'bg-[#F5C518] hover:bg-[#E2B616] text-[#121212] font-black border border-[#DFB00F]'
-                        : 'bg-[var(--chip-bg)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)]'
+                        ? activeColorScheme === 'monochrome' && isDarkHero
+                          ? 'bg-[#FFFFFF] hover:bg-[#EAEAEA] text-[#0A0A0A] font-black border border-white/40'
+                          : 'bg-[#F5C518] hover:bg-[#E2B616] text-[#121212] font-black border border-[#DFB00F]'
+                        : 'bg-[#E5E5E5] hover:bg-[#D4D4D4] text-[#121212] font-bold border border-black/15'
                     }`}
                   >
                     <Bookmark className={`w-3.5 h-3.5 ${inWatchlist ? 'fill-current' : ''}`} />
@@ -2867,7 +3127,14 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
 
           // 4. TITLE & PRODUCTION DETAILS CARD — INDEPENDENT
           if (section.id === 'production') {
+            const hasProductionGenres = Boolean(
+              heroCustomizer.showGenrePills &&
+              heroCustomizer.genrePillsLocation === 'production' &&
+              item.genres &&
+              item.genres.length > 0
+            );
             const hasProductionDetails = Boolean(
+              hasProductionGenres ||
               mostLovedEpisode ||
               totalLengthLabel ||
               formattedReleaseDate ||
@@ -2889,6 +3156,20 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
                 <h3 className="text-lg font-bold text-[var(--text-primary)] tracking-tight">
                   Title &amp; Production Details
                 </h3>
+
+                {/* Shifted Genre Pills when user chooses Details Card placement */}
+                {hasProductionGenres && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {item.genres.map((genre) => (
+                      <span
+                        key={genre}
+                        className="genre-pill inline-flex items-center px-3 py-1 rounded-full bg-[var(--accent-primary)] text-[var(--bg-primary)] text-xs font-bold shadow-xs"
+                      >
+                        {genre}
+                      </span>
+                    ))}
+                  </div>
+                )}
 
                 {/* Highlight: Most Loved Episode (for TV Series when episode ratings exist) */}
                 {mostLovedEpisode && (
@@ -3152,7 +3433,7 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
                         className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-[var(--chip-bg)] hover:bg-[var(--bg-surface-elevated)] text-xs font-bold text-[var(--text-primary)] border border-[var(--border-subtle)] transition active:scale-95 shadow-2xs"
                       >
                         <span>{showAllCast ? 'Show Fewer Cast' : `Show All ${item.cast!.length} Cast Members`}</span>
-                        {showAllCast ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                        {showAllCast ? <ChevronUp className="w-3.5 h-3.5 mono-accent-deep-red" /> : <ChevronDown className="w-3.5 h-3.5 mono-accent-deep-red" />}
                       </button>
                     </div>
                   )}
@@ -3224,7 +3505,7 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
 
           // 7. SIMILAR TITLES RECOMMENDATION CARD — INDEPENDENT
           if (section.id === 'similar_titles') {
-            if (!isLoadingSimilar && similarTitles.length === 0) return null;
+            if (!isOfflineRestricted && !isLoadingSimilar && similarTitles.length === 0) return null;
 
             return (
               <section
@@ -3245,7 +3526,7 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
                     </p>
                   </div>
 
-                  {similarTitles.length > 2 && (
+                  {!isOfflineRestricted && effectiveSimilarTitlesLayout !== 'vertical' && similarTitles.length > 2 && (
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
@@ -3258,7 +3539,7 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
                             : 'bg-[var(--bg-card-yellow)] hover:opacity-90 text-[var(--text-card-yellow)] cursor-pointer'
                         }`}
                       >
-                        <ChevronLeft className="w-4 h-4 stroke-[2.5]" />
+                        <ChevronLeft className={`w-4 h-4 stroke-[2.5] ${similarCanScrollLeft ? 'mono-accent-deep-red-on-card-yellow' : 'mono-accent-deep-red'}`} />
                       </button>
                       <button
                         type="button"
@@ -3271,20 +3552,77 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
                             : 'bg-[var(--bg-card-yellow)] hover:opacity-90 text-[var(--text-card-yellow)] cursor-pointer'
                         }`}
                       >
-                        <ChevronRight className="w-4 h-4 stroke-[2.5]" />
+                        <ChevronRight className={`w-4 h-4 stroke-[2.5] ${similarCanScrollRight ? 'mono-accent-deep-red-on-card-yellow' : 'mono-accent-deep-red'}`} />
                       </button>
                     </div>
                   )}
                 </div>
 
-                {isLoadingSimilar && similarTitles.length === 0 ? (
-                  <div className="flex gap-3.5 sm:gap-5 overflow-hidden pt-1 pb-2">
-                    {Array.from({ length: 6 }).map((_, idx) => (
-                      <div
-                        key={idx}
-                        className="flex-none w-[134px] sm:w-[160px] md:w-[176px] aspect-[2/3] rounded-2xl bg-[var(--chip-bg)] border border-[var(--border-subtle)] animate-pulse"
-                      />
-                    ))}
+                {isOfflineRestricted ? (
+                  <div className="rounded-3xl bg-[var(--bg-primary)]/75 border border-[var(--border-subtle)] px-5 py-8 sm:py-10 flex flex-col items-center text-center select-none animate-fade-in">
+                    <StickerOnlineOnlyRecommendations className="w-56 h-44 sm:w-68 sm:h-56 mb-2.5" />
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-card-olive)] text-[var(--text-card-olive)] text-[11px] font-extrabold uppercase tracking-wider border border-[var(--border-subtle)] mb-2 shadow-2xs">
+                      <WifiOff className="w-3.5 h-3.5 text-[var(--accent-primary)] stroke-[2.4]" />
+                      <span>Online Only Feature</span>
+                    </div>
+                    <h3 className="text-sm sm:text-lg font-extrabold text-[var(--text-primary)] tracking-tight">
+                      Recommendations &amp; similar titles are only available when online
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1.5 max-w-md leading-relaxed">
+                      Offline artwork mode stores posters and backdrops exclusively for titles in your Watchlist and Custom Lists. Reconnect to the internet to explore similar titles.
+                    </p>
+                  </div>
+                ) : isLoadingSimilar && similarTitles.length === 0 ? (
+                  effectiveSimilarTitlesLayout === 'vertical' ? (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5 sm:gap-5 pt-1">
+                      {Array.from({ length: 6 }).map((_, idx) => (
+                        <div
+                          key={idx}
+                          className="w-full aspect-[2/3] rounded-2xl bg-[var(--chip-bg)] border border-[var(--border-subtle)] animate-pulse"
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="flex gap-3.5 sm:gap-5 overflow-hidden pt-1 pb-2">
+                      {Array.from({ length: 6 }).map((_, idx) => (
+                        <div
+                          key={idx}
+                          className="flex-none w-[134px] sm:w-[160px] md:w-[176px] aspect-[2/3] rounded-2xl bg-[var(--chip-bg)] border border-[var(--border-subtle)] animate-pulse"
+                        />
+                      ))}
+                    </div>
+                  )
+                ) : effectiveSimilarTitlesLayout === 'vertical' ? (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5 sm:gap-5 pt-1">
+                    {similarTitles.map((simItem) => {
+                      const simState = resolveStateForMediaItem(simItem, userStates, mediaItemsRef.current);
+                      return (
+                        <div key={simItem.id} className="w-full">
+                          <MoviePoster
+                            item={simItem}
+                            userState={simState}
+                            onClick={() => handleSelectSimilarTitle(simItem)}
+                            onToggleWatchlist={onToggleWatchlist}
+                            onMarkWatched={onMarkWatched || onToggleWatched}
+                            onMarkWatching={onMarkWatching}
+                            onDismissFromWatching={onDismissFromWatching}
+                            onToggleFavorite={onToggleFavorite}
+                            onAddMediaToLibrary={onAddMediaToLibrary}
+                            onRemoveFromWatchlist={
+                              onRemoveFromWatchlist ||
+                              ((id) => {
+                                if (simState?.inWatchlist) {
+                                  onToggleWatchlist(id, simItem);
+                                }
+                              })
+                            }
+                            customLists={customLists}
+                            onAddItemToList={onAddItemToList}
+                            onRemoveItemFromList={onRemoveItemFromList}
+                          />
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : (
                   <div
@@ -3348,7 +3686,7 @@ export const MoviePreviewModal: React.FC<MoviePreviewModalProps> = ({
           >
             <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-2">
-                <Pencil className="w-4 h-4 text-[var(--accent-primary)]" />
+                <Pencil className="w-4 h-4 text-[var(--accent-primary)] mono-accent-deep-red" />
                 <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
                   Rearrange Preview Cards
                 </h2>

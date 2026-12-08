@@ -13,8 +13,97 @@ export interface ChangelogVersion {
 
 export const CHANGELOG_VERSIONS: ChangelogVersion[] = [
   {
-    version: 'v2.4.5',
+    version: 'v2.4.8',
     isLatest: true,
+    tagline: 'Monochrome Black & White Theme, Enlarged Animated Stickers Everywhere & Changelog Promoted to Top of Settings',
+    points: [
+      {
+        title: 'Strict Monochrome Theme (Light, Dark & OLED Black)',
+        description: 'Added a pure Monochrome color palette built exclusively from balanced shades of black, white, and neutral grays—optimized for Light, Dark, and OLED Black modes with strict theme color ratio enforcement across every button, badge, pill, and animated sticker.',
+      },
+      {
+        title: 'Enlarged Animated Stickers Across the App',
+        description: 'Scaled up expressive animated vector stickers everywhere—across Watchlist, Lists, Search, Explore, Rankings, IMDb Lookup, Preview, Offline Mode, Daily Mix, and the Start Guide—for stronger visual clarity on all screen sizes.',
+      },
+      {
+        title: 'Changelog Setting Page Moved to Top of Categories',
+        description: 'Promoted the Changelog & Updates setting page to the very top of Settings categories so release notes, version history, PWA updates, and support are immediately accessible.',
+      },
+    ],
+  },
+  {
+    version: 'v2.4.7',
+    isLatest: false,
+    tagline: 'Watchlist & Custom Lists Offline Artwork, Theme-Synced Offline Toast & Page, Watchlist Grid Sliders (60%–120%) & Compact Random Pick',
+    points: [
+      {
+        title: 'Watchlist & Custom Lists–Only Offline Artwork System',
+        description: 'Restructured local offline artwork caching to store and retain posters and backdrops exclusively for titles in your Watchlist and Custom Lists (pruning recommendation and similar-title artwork), while displaying a clear online-only notice for Explore Recommendations and Similar Titles when offline.',
+      },
+      {
+        title: 'Theme-Synced Offline Mode Popup with Close Button & Redesigned Offline Page',
+        description: 'Synced the “Offline Mode · Using local journal” floating banner dynamically with your active color theme, added a dismiss (✕) button, and redesigned the full-screen Offline window with the theme-synced app logo, an animated cinema sticker, and a large Refresh Connection button.',
+      },
+      {
+        title: 'Compact Random Pick Window (110% Mobile Card & Shared Tablet/Desktop Banner)',
+        description: 'Removed excess edge-to-edge empty space by resizing Random Pick into a centered compact window shared across tablet and desktop screens with 16:9 landscape banners, and scaled the mobile Random Pick title card to 110%.',
+      },
+      {
+        title: 'Two-Column Search History & Results Grid',
+        description: 'Arranged Search window recent history and title cards into a responsive two-column grid to utilize horizontal space cleanly.',
+      },
+      {
+        title: 'Watchlist Card Size (60%–120%), Cards-Per-Row & Preview Title Card Sliders',
+        description: 'Added numeric sliders in Settings → Tweaks to scale Watchlist cards up to 120% with exact cards-per-row control (1–8 or Auto), plus an 80%–140% Preview Title Card Size slider and vertical-by-default Similar Titles grid.',
+      },
+      {
+        title: 'Supabase Setup Guide Moved to Top & Mobile Video Fix',
+        description: 'Shifted the Supabase Setup Guide to the top of the Cloud Database & Sync section, removed the broken embedded video preview, and aligned the Open Video browser button cleanly for mobile screens.',
+      },
+    ],
+  },
+  {
+    version: 'v2.4.6',
+    isLatest: false,
+    tagline: 'Daily Card Swipe Discovery, New Play Branding, Rounded Typography, Edge-to-Edge Onboarding & Preview Refinements',
+    points: [
+      {
+        title: 'Preview Window Defaults Refined',
+        description: 'Switched Preview window hero action buttons to compact Icon-Only format by default, moved the Title & Production Details card to the top of preview sections, and enabled Hero Synopsis by default.',
+      },
+      {
+        title: 'Daily Card Swipe Suggestion Popup',
+        description: 'Added a daily bottom-right recommendation popup proposing a fresh stacked deck of unwatched titles you can swipe in four directions (Watchlist, Favorite, Watched, or Reject), with a toggle and manual trigger in Settings → Tweaks.',
+      },
+      {
+        title: 'Redesigned Play Branding',
+        description: 'Updated the top-left EHSAAN PLAY wordmark with custom expressive Play branding.',
+      },
+      {
+        title: 'Random Pick & Filter Window Crash Fixes',
+        description: 'Fixed crashes and edge cases in the Random Pick shuffle and Search/Filter windows for reliable discovery.',
+      },
+      {
+        title: 'Immersive Hidden Side-Scrollbars',
+        description: 'Removed distracting side scrollbars across scrollable pages and modals while keeping smooth scrolling active.',
+      },
+      {
+        title: 'Full Edge-to-Edge Start Guide',
+        description: 'Expanded the first-time user Start Guide into a full edge-to-edge screen with responsive alignment across phones, tablets, and desktop monitors.',
+      },
+      {
+        title: 'Rounded Text Typography in Tweaks',
+        description: 'Added a Rounded Text option in Settings → Appearance & Tweaks (enabled by default) with refined Material 3 expressive letter spacing and proportions.',
+      },
+      {
+        title: 'Alignments, Swipes & Subtle UI Animations',
+        description: 'Polished element alignments, button placements, longer-title copy icon positioning, swipe gesture responsiveness, and smooth micro-animations throughout the UI.',
+      },
+    ],
+  },
+  {
+    version: 'v2.4.5',
+    isLatest: false,
     tagline: 'Animated Material 3 Expressive Daily Mix, Home Layout Reordering & Quick Clipboard Tools',
     points: [
       {

@@ -6,7 +6,7 @@ import React from 'react';
  */
 
 export const StickerEmptyWatchlist: React.FC<{ className?: string }> = ({
-  className = 'w-44 h-36 sm:w-52 sm:h-40',
+  className = 'w-56 h-44 sm:w-72 sm:h-56',
 }) => (
   <svg
     viewBox="0 0 260 200"
@@ -132,7 +132,7 @@ export const StickerEmptyWatchlist: React.FC<{ className?: string }> = ({
 );
 
 export const StickerEmptyLists: React.FC<{ className?: string }> = ({
-  className = 'w-44 h-36 sm:w-52 sm:h-40',
+  className = 'w-56 h-44 sm:w-72 sm:h-56',
 }) => (
   <svg
     viewBox="0 0 260 200"
@@ -227,7 +227,7 @@ export const StickerEmptyLists: React.FC<{ className?: string }> = ({
 );
 
 export const StickerEmptySearch: React.FC<{ className?: string }> = ({
-  className = 'w-40 h-32 sm:w-44 sm:h-36',
+  className = 'w-52 h-42 sm:w-64 sm:h-52',
 }) => (
   <svg
     viewBox="0 0 240 190"
@@ -299,7 +299,7 @@ export const StickerEmptySearch: React.FC<{ className?: string }> = ({
 );
 
 export const StickerImdbReady: React.FC<{ className?: string }> = ({
-  className = 'w-44 h-36 sm:w-48 sm:h-40',
+  className = 'w-56 h-44 sm:w-68 sm:h-54',
 }) => (
   <svg
     viewBox="0 0 240 190"
@@ -351,10 +351,12 @@ export const StickerImdbReady: React.FC<{ className?: string }> = ({
           fill="#F5C518"
           stroke="#121212"
           strokeWidth="1.8"
+          className="sticker-imdb-bg"
         />
         <path
           d="M20 11 L22.2 15.8 L27.5 16.2 L23.4 19.6 L24.7 24.8 L20 22 L15.3 24.8 L16.6 19.6 L12.5 16.2 L17.8 15.8 Z"
           fill="#121212"
+          className="sticker-imdb-fg"
         />
         <text
           x="34"
@@ -363,6 +365,7 @@ export const StickerImdbReady: React.FC<{ className?: string }> = ({
           fontSize="12"
           fontWeight="900"
           fill="#121212"
+          className="sticker-imdb-fg"
         >
           IMDb
         </text>
@@ -384,7 +387,7 @@ export const StickerImdbReady: React.FC<{ className?: string }> = ({
 );
 
 export const StickerHomeAllHidden: React.FC<{ className?: string }> = ({
-  className = 'w-40 h-32 sm:w-44 sm:h-36',
+  className = 'w-52 h-42 sm:w-64 sm:h-52',
 }) => (
   <svg
     viewBox="0 0 240 180"
@@ -425,7 +428,7 @@ export const StickerHomeAllHidden: React.FC<{ className?: string }> = ({
 );
 
 export const StickerExploreCaughtUp: React.FC<{ className?: string }> = ({
-  className = 'w-40 h-32 sm:w-44 sm:h-36',
+  className = 'w-52 h-42 sm:w-64 sm:h-52',
 }) => (
   <svg
     viewBox="0 0 240 180"
@@ -463,7 +466,7 @@ export const StickerExploreCaughtUp: React.FC<{ className?: string }> = ({
 );
 
 export const StickerEmptyCredits: React.FC<{ className?: string }> = ({
-  className = 'w-36 h-28 sm:w-40 sm:h-32',
+  className = 'w-48 h-38 sm:w-56 sm:h-44',
 }) => (
   <svg
     viewBox="0 0 220 170"
@@ -495,3 +498,351 @@ export const StickerEmptyCredits: React.FC<{ className?: string }> = ({
     />
   </svg>
 );
+
+export const StickerOfflineCinema: React.FC<{ className?: string }> = ({
+  className = 'w-68 h-56 sm:w-84 sm:h-68',
+}) => (
+  <svg
+    viewBox="0 0 260 210"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    aria-hidden="true"
+    className={`${className} drop-shadow-sm overflow-visible select-none`}
+  >
+    {/* Soft Organic Breathing Backdrop Blob */}
+    <path
+      d="M46 78 C28 34 78 14 134 20 C190 26 228 58 214 110 C200 160 156 188 100 180 C48 172 64 122 46 78 Z"
+      fill="var(--bg-card-olive)"
+      fillOpacity="0.76"
+      stroke="var(--border-subtle)"
+      strokeWidth="1.5"
+      className="sticker-breathe"
+    />
+
+    {/* Slow Orbiting Dashed Halo */}
+    <circle
+      cx="130"
+      cy="104"
+      r="78"
+      stroke="var(--accent-primary)"
+      strokeOpacity="0.25"
+      strokeWidth="1.6"
+      strokeDasharray="6 6"
+      className="sticker-orbit-slow"
+    />
+
+    {/* Floating Cloud / Signal Off Pill (Top-Left) */}
+    <g transform="translate(22, 36)">
+      <g className="sticker-float-alt">
+        <rect
+          x="0"
+          y="0"
+          width="66"
+          height="42"
+          rx="21"
+          transform="rotate(-8 33 21)"
+          fill="var(--bg-card-yellow)"
+          stroke="var(--text-card-yellow)"
+          strokeOpacity="0.45"
+          strokeWidth="1.8"
+        />
+        <g transform="rotate(-8 33 21)">
+          {/* Stylized Wi-Fi Arcs */}
+          <path
+            d="M21 23 C27.5 17.5 38.5 17.5 45 23"
+            stroke="var(--text-card-yellow)"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+          <path
+            d="M25.5 27.5 C29.8 24 36.2 24 40.5 27.5"
+            stroke="var(--text-card-yellow)"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+          <circle cx="33" cy="31.5" r="2.2" fill="var(--text-card-yellow)" />
+          {/* Diagonal Offline Slash */}
+          <line
+            x1="22"
+            y1="14"
+            x2="44"
+            y2="33"
+            stroke="var(--text-card-yellow)"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          />
+        </g>
+      </g>
+    </g>
+
+    {/* Center Focal Original App Clapperboard Squircle Card */}
+    <g transform="translate(76, 40)">
+      <g className="sticker-float-slow">
+        {/* Outer Squircle Tile */}
+        <rect
+          x="0"
+          y="8"
+          width="108"
+          height="112"
+          rx="26"
+          fill="var(--bg-surface-card)"
+          stroke="var(--text-primary)"
+          strokeOpacity="0.88"
+          strokeWidth="2.6"
+        />
+
+        {/* Top Angled Clapper Stick */}
+        <g transform="rotate(-7 54 34)">
+          <rect
+            x="16"
+            y="22"
+            width="76"
+            height="17"
+            rx="5.5"
+            fill="var(--accent-primary)"
+            stroke="var(--text-primary)"
+            strokeWidth="2.2"
+          />
+          <line x1="32" y1="22" x2="38" y2="39" stroke="var(--bg-primary)" strokeWidth="2.8" strokeLinecap="round" />
+          <line x1="48" y1="22" x2="54" y2="39" stroke="var(--bg-primary)" strokeWidth="2.8" strokeLinecap="round" />
+          <line x1="64" y1="22" x2="70" y2="39" stroke="var(--bg-primary)" strokeWidth="2.8" strokeLinecap="round" />
+          <line x1="80" y1="22" x2="86" y2="39" stroke="var(--bg-primary)" strokeWidth="2.8" strokeLinecap="round" />
+        </g>
+
+        {/* Main Clapper Body */}
+        <rect
+          x="16"
+          y="44"
+          width="76"
+          height="54"
+          rx="12"
+          fill="var(--bg-primary)"
+          stroke="var(--text-primary)"
+          strokeWidth="2.4"
+        />
+
+        {/* Centered Play Mark */}
+        <polygon
+          points="47,60 47,82 67,71"
+          fill="var(--accent-primary)"
+          stroke="var(--accent-primary)"
+          strokeWidth="2"
+          strokeLinejoin="round"
+          className="sticker-pulse-soft"
+        />
+      </g>
+    </g>
+
+    {/* Floating Reconnect / Sync Badge (Bottom-Right) */}
+    <g transform="translate(164, 122)">
+      <g className="sticker-wiggle">
+        <rect
+          x="0"
+          y="0"
+          width="68"
+          height="40"
+          rx="20"
+          fill="var(--accent-secondary)"
+          stroke="var(--accent-secondary-text)"
+          strokeWidth="2"
+        />
+        {/* Refresh Circular Arrow */}
+        <path
+          d="M26 20 C26 15.6 29.6 12 34 12 C37.2 12 39.9 13.8 41.2 16.5"
+          stroke="var(--accent-secondary-text)"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M42 12.5 V17 H37.5"
+          stroke="var(--accent-secondary-text)"
+          strokeWidth="2.3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M42 20 C42 24.4 38.4 28 34 28 C30.8 28 28.1 26.2 26.8 23.5"
+          stroke="var(--accent-secondary-text)"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+      </g>
+    </g>
+
+    {/* Twinkling Four-Point Stars */}
+    <path
+      d="M210 38 L213.5 46.5 L222 50 L213.5 53.5 L210 62 L206.5 53.5 L198 50 L206.5 46.5 Z"
+      fill="var(--accent-primary)"
+      className="sticker-twinkle"
+    />
+    <path
+      d="M42 142 L44.5 148 L50.5 150.5 L44.5 153 L42 159 L39.5 153 L33.5 150.5 L39.5 148 Z"
+      fill="var(--accent-primary)"
+      fillOpacity="0.75"
+      className="sticker-twinkle-delay"
+    />
+  </svg>
+);
+
+export const StickerOnlineOnlyRecommendations: React.FC<{ className?: string }> = ({
+  className = 'w-56 h-46 sm:w-68 sm:h-56',
+}) => (
+  <svg
+    viewBox="0 0 260 200"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    aria-hidden="true"
+    className={`${className} drop-shadow-sm overflow-visible select-none`}
+  >
+    {/* Breathing Organic Backdrop Blob */}
+    <path
+      d="M48 76 C32 34 80 14 134 20 C188 26 226 56 212 106 C198 154 156 182 102 174 C52 166 64 118 48 76 Z"
+      fill="var(--bg-card-olive)"
+      fillOpacity="0.72"
+      stroke="var(--border-subtle)"
+      strokeWidth="1.5"
+      className="sticker-breathe"
+    />
+
+    {/* Slow Orbiting Dashed Halo */}
+    <circle
+      cx="130"
+      cy="98"
+      r="74"
+      stroke="var(--accent-primary)"
+      strokeOpacity="0.24"
+      strokeWidth="1.6"
+      strokeDasharray="6 6"
+      className="sticker-orbit-slow"
+    />
+
+    {/* Floating Cloud Signal Pill (Top-Left) */}
+    <g transform="translate(22, 34)">
+      <g className="sticker-float-alt">
+        <rect
+          x="0"
+          y="0"
+          width="62"
+          height="38"
+          rx="19"
+          transform="rotate(-8 31 19)"
+          fill="var(--bg-card-yellow)"
+          stroke="var(--text-card-yellow)"
+          strokeOpacity="0.45"
+          strokeWidth="1.7"
+        />
+        <g transform="rotate(-8 31 19)">
+          <path
+            d="M19 21 C25 16 35 16 41 21"
+            stroke="var(--text-card-yellow)"
+            strokeWidth="2.3"
+            strokeLinecap="round"
+          />
+          <path
+            d="M23.5 25 C27.5 22 32.5 22 36.5 25"
+            stroke="var(--text-card-yellow)"
+            strokeWidth="2.3"
+            strokeLinecap="round"
+          />
+          <circle cx="30" cy="29" r="2" fill="var(--text-card-yellow)" />
+          <line
+            x1="20"
+            y1="12"
+            x2="40"
+            y2="30"
+            stroke="var(--text-card-yellow)"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+        </g>
+      </g>
+    </g>
+
+    {/* Center Focal Discovery Poster Stack with Compass / Cloud Badge */}
+    <g transform="translate(82, 34)">
+      <g className="sticker-float-slow">
+        {/* Back Tilted Poster */}
+        <rect
+          x="14"
+          y="4"
+          width="82"
+          height="114"
+          rx="18"
+          transform="rotate(7 55 61)"
+          fill="var(--accent-secondary)"
+          fillOpacity="0.7"
+          stroke="var(--text-primary)"
+          strokeOpacity="0.3"
+          strokeWidth="1.8"
+        />
+
+        {/* Main Front Arched Poster Card */}
+        <path
+          d="M0 36 C0 15 17 0 44 0 C71 0 88 15 88 36 L88 112 C88 122 80 130 70 130 L18 130 C8 130 0 122 0 112 Z"
+          fill="var(--bg-surface-card)"
+          stroke="var(--text-primary)"
+          strokeOpacity="0.86"
+          strokeWidth="2.4"
+        />
+
+        {/* Inner Arch Accent */}
+        <path
+          d="M9 37 C9 20 23 9 44 9 C65 9 79 20 79 37 L79 84 L9 84 Z"
+          fill="var(--bg-card-olive)"
+          fillOpacity="0.55"
+        />
+
+        {/* Compass / Sparkle Discovery Emblem */}
+        <circle
+          cx="44"
+          cy="46"
+          r="20"
+          fill="var(--bg-primary)"
+          stroke="var(--accent-primary)"
+          strokeWidth="2.2"
+        />
+        <path
+          d="M44 31 L48 42 L59 46 L48 50 L44 61 L40 50 L29 46 L40 42 Z"
+          fill="var(--accent-primary)"
+          className="sticker-pulse-soft"
+        />
+
+        {/* Skeleton Title Bars */}
+        <rect x="19" y="96" width="50" height="6" rx="3" fill="var(--text-primary)" fillOpacity="0.25" />
+        <rect x="27" y="108" width="34" height="4.5" rx="2.2" fill="var(--text-secondary)" fillOpacity="0.25" />
+      </g>
+    </g>
+
+    {/* Floating Online-Only Pill Badge (Bottom-Right) */}
+    <g transform="translate(162, 116)">
+      <g className="sticker-wiggle">
+        <rect
+          x="0"
+          y="0"
+          width="66"
+          height="36"
+          rx="18"
+          fill="var(--accent-primary)"
+          stroke="var(--bg-primary)"
+          strokeWidth="2"
+        />
+        <circle cx="21" cy="18" r="5" fill="var(--bg-primary)" />
+        <rect x="31" y="15" width="22" height="6" rx="3" fill="var(--bg-primary)" fillOpacity="0.9" />
+      </g>
+    </g>
+
+    {/* Twinkling Four-Point Stars */}
+    <path
+      d="M208 40 L211 47 L218 50 L211 53 L208 60 L205 53 L198 50 L205 47 Z"
+      fill="var(--accent-primary)"
+      className="sticker-twinkle"
+    />
+    <path
+      d="M44 136 L46.5 141.5 L52 144 L46.5 146.5 L44 152 L41.5 146.5 L36 144 L41.5 141.5 Z"
+      fill="var(--accent-primary)"
+      fillOpacity="0.75"
+      className="sticker-twinkle-delay"
+    />
+  </svg>
+);
+

@@ -87,7 +87,7 @@ export const ListDetailView: React.FC<ListDetailViewProps> = ({
         onClick={onBack}
         className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--bg-card-yellow)] hover:opacity-90 text-[var(--text-card-yellow)] text-xs sm:text-sm font-bold mb-6 sm:mb-8 transition group shadow-2xs border border-[var(--border-subtle)]"
       >
-        <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
+        <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1 mono-accent-deep-red-on-card-yellow" />
         <span>Back to All Collections</span>
       </button>
 
@@ -143,7 +143,7 @@ export const ListDetailView: React.FC<ListDetailViewProps> = ({
               className="p-2.5 rounded-full bg-[var(--bg-card-yellow)] hover:opacity-90 text-[var(--text-card-yellow)] transition border border-[var(--border-subtle)] active:scale-95 shadow-2xs"
               title="Edit List Details"
             >
-              <Edit2 className="w-4 h-4 text-[var(--text-card-yellow)]" />
+              <Edit2 className="w-4 h-4 text-[var(--text-card-yellow)] mono-accent-deep-red-on-card-yellow" />
             </button>
 
             <button
@@ -203,7 +203,7 @@ export const ListDetailView: React.FC<ListDetailViewProps> = ({
         </div>
       ) : (
         <div className="flex flex-col items-center text-center py-12 px-4 max-w-sm mx-auto select-none">
-          <StickerEmptyLists className="w-40 h-32 sm:w-44 sm:h-36 mb-2" />
+          <StickerEmptyLists className="w-52 h-42 sm:w-64 sm:h-52 mb-3" />
           <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
             This collection is empty right now. Add titles from your library to start building your shelf.
           </p>
