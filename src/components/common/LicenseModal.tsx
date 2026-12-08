@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { GithubMark } from './GithubMark';
 import { useRegisterBackAction } from '../../contexts/BackNavigationContext';
 import {
   Scale,
@@ -11,7 +12,6 @@ import {
   CheckCheck,
   FileText,
   ShieldCheck,
-  Github,
   Code2,
   BookOpen,
 } from 'lucide-react';
@@ -284,7 +284,7 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({ isOpen, onClose }) =
                     rel="noopener noreferrer"
                     className="flex-1 sm:flex-none px-3.5 py-1.5 rounded-xl bg-[#7F1D1D] hover:bg-[#991B1B] text-white active:scale-95 font-bold text-xs transition flex items-center justify-center gap-1.5 shadow-xs border border-[#991B1B]"
                   >
-                    <Github className="w-3.5 h-3.5" />
+                    <GithubMark className="w-3.5 h-3.5" />
                     <span>GitHub License</span>
                     <ExternalLink className="w-3 h-3 ml-0.5 opacity-80" />
                   </a>
