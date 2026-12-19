@@ -15,7 +15,7 @@
  ## **Your watchlist. Your taste. Your space.**
  
 > [!WARNING]
-> The Apk is currently in beta have so many bugs. prefer webapp for smooth experience. if you still want apk then [click here](https://github.com/ehsaanullah0/ehsaanplay/releases/tag/v2.4.8)
+> I am developing a new apk from watch master build. if you want beta apk then [click here](https://github.com/ehsaanullah0/ehsaanplay/releases/tag/v2.4.8)
 
  # **Your watchlist. Your taste. Your space.**
  
