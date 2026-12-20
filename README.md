@@ -15,8 +15,7 @@
  ## **Your watchlist. Your taste. Your space.**
  
 > [!WARNING]
-> I am developing a new apk from watch master build. if you want beta apk then [click here](https://github.com/ehsaanullah0/ehsaanplay/releases/tag/v2.4.8)
-
+> I am developing a new apk from watch master build. if you want beta apk then [click here](https://github.com/ehsaanullah0/ehsaanplay-native)
  # **Your watchlist. Your taste. Your space.**
  
 </a>
