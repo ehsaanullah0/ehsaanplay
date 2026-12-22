@@ -14,7 +14,7 @@
 # EHSAAN PLAY
  ## **Your watchlist. Your taste. Your space.**
  
-> [!WARNING]
+> [!IMPORTANT]
 > I am developing a new apk from watch master build. if you want beta apk then [click here](https://github.com/ehsaanullah0/ehsaanplay-native)
  # **Your watchlist. Your taste. Your space.**
  
@@ -25,10 +25,9 @@
   calm, and enjoyable way.
 </p>
 
-[<img width="212" height="56" alt="image" src="https://github.com/user-attachments/assets/7afd8861-9ded-4590-bb59-a62160d42721" />](https://rookieenough.github.io/Orion-Data/app/?id=ehsaanplay)
-[<img width="212" height="56" src="https://github.com/user-attachments/assets/9151bdd1-3a42-49ba-948d-89356ceaf511" />](https://ehsaanplay.ai.studio/)
-[<img width="212" height="60" alt="Gemini_Generated_Image_f0kvvof0kvvof0kv-removebg-preview" src="https://github.com/user-attachments/assets/7c72a19e-dd4b-4067-b9c2-62eb75233920" />
-](https://github.com/ehsaanullah0/ehsaanplay/releases)
+[<img width="212" height="60" src="https://github.com/user-attachments/assets/9151bdd1-3a42-49ba-948d-89356ceaf511" />](https://ehsaanplay.ai.studio/)
+[<img width="212" height="60" alt="image" src="https://github.com/user-attachments/assets/a4bb18e6-083a-4634-88e4-d01cab4cc205" />
+](https://github.com/ehsaanullah0/ehsaanplay-native)
 </a>
 
 ---
