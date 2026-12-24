@@ -11,7 +11,7 @@
   <img src="https://m3-markdown-badges.vercel.app/stars/1/3/ehsaanullah0/ehsaanplay">
 </p>
 
-# EHSAAN PLAY
+# EHSAAN PLAY NOW AVAILABLE [NATIVE APK](https://github.com/ehsaanullah0/ehsaanplay-native)
  ## **Your watchlist. Your taste. Your space.**
  
 > [!IMPORTANT]
