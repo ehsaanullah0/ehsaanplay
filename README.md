@@ -11,11 +11,12 @@
   <img src="https://m3-markdown-badges.vercel.app/stars/1/3/ehsaanullah0/ehsaanplay">
 </p>
 
-# EHSAAN PLAY NOW AVAILABLE IN [NATIVE APK](https://github.com/ehsaanullah0/ehsaanplay-native)
+# PROJECT EHSAAN PLAY 
+## NOW AVAILABLE IN [NATIVE APK](https://github.com/ehsaanullah0/ehsaanplay-native)
  ## **Your watchlist. Your taste. Your space.**
  
 > [!IMPORTANT]
-> I am developing a new apk from watch master build. if you want beta apk then [click here](https://github.com/ehsaanullah0/ehsaanplay-native)
+> I am developing a new apk Which is now stable. so check it out [click here](https://github.com/ehsaanullah0/ehsaanplay-native)
  # **Your watchlist. Your taste. Your space.**
  
 </a>
@@ -103,39 +104,40 @@ EHSAAN PLAY is an independently developed personal-library application, not a st
 
 
 <!-- Mobile Screenshots -->
+## APK VIEW (updated on 22 dec 2026 )
 
 <table>
   <tr>
     <td align="center">
-   <img width="720" src="https://github.com/user-attachments/assets/6c601f1b-0294-4884-b625-6371ec0bca11" />
+   <img width="720" height="1600" alt="image" src="https://github.com/user-attachments/assets/eb16c153-8db2-4d31-a932-6b72fcdf9c74" />
     </td>
     <td align="center">
-   <img width="720" src="https://github.com/user-attachments/assets/0ab22728-85a6-49c4-80db-fbc30c817477" />
+   <img width="720" height="1600" alt="image" src="https://github.com/user-attachments/assets/7c42b0c4-8a49-4bea-89d1-a8c63adcef01" />
   </td>
     <td align="center">
-   <img width="720" src="https://github.com/user-attachments/assets/287c810d-a9d4-4377-96cc-59184474cb6a" />
+   <img width="720" height="1600" alt="image" src="https://github.com/user-attachments/assets/2e303af7-11bb-428c-80fa-1e0ad5e8a937" />
     </td>
   </tr>
   <tr>
     <td align="center">
-   <img width="720" height="1600" src="https://github.com/user-attachments/assets/bd21b38e-68db-49ab-9250-2186c7dea6ab" />
+   <img width="720" height="1600" alt="image" src="https://github.com/user-attachments/assets/ca75f145-5352-4c8f-b715-d857765f992b" />
     </td>
     <td align="center">
-   <img width="720" height="1600" alt="image" src="https://github.com/user-attachments/assets/25801077-c130-4ecc-84b4-1dcb498180c9" />
+   <img width="720" height="1600" alt="image" src="https://github.com/user-attachments/assets/e04e9275-ff98-4381-b3b6-9576992dcd47" />
     </td>
     <td align="center">
-     <img src="https://github.com/user-attachments/assets/e55f2eca-7d44-4da5-9bd4-bbc427e5e487" width="100%">
+   <img width="720" height="1600" alt="image" src="https://github.com/user-attachments/assets/22460f4f-f070-45b5-82be-f985b085ce0a" />
     </td>
   </tr>
   <tr>
     <td align="center">
-   <img width="720" height="1600" alt="image" src="https://github.com/user-attachments/assets/4fc69027-b10b-4e44-a0d9-f6ea65e93cba" />
+   <img width="720" height="1600" alt="image" src="https://github.com/user-attachments/assets/59a12c9f-ff6b-4323-ac03-33e45d836342" />
     </td>
    <td align="center">
-   <img width="720" height="1600" alt="image" src="https://github.com/user-attachments/assets/25efc215-2d17-4f9e-a2ed-027b0e4bbf87" />
+   <img width="720" height="1600" alt="image" src="https://github.com/user-attachments/assets/def0c25f-47b5-4e58-ab7a-4e734fd98140" />
     </td>
    <td align="center">
-   <img width="720" height="1600" src="https://github.com/user-attachments/assets/63f99fdf-426e-4f47-a1f7-8074c591b7c6" />
+   <img width="720" height="1600" alt="image" src="https://github.com/user-attachments/assets/a518f32b-27d0-4a2a-ac39-594cec669142" />
 
 </table>
 <details>
